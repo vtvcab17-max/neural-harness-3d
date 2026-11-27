@@ -4,9 +4,19 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { normalizeEvent, textToBinary } from '../server/normalizer.mjs';
 import { createHarnessServer } from '../server/ws-server.mjs';
+import { scanRepository } from '../server/repo-scanner.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const projectRoot = path.resolve(__dirname, '..');
 const publicDir = path.resolve(__dirname, '../public');
+
+test('scanRepository maps repo files and real import dependencies onto 3D coordinates', () => {
+  const graph = scanRepository(projectRoot, 0, 1);
+  assert.equal(graph.name, 'neural-harness-3d');
+  assert.ok(graph.fileCount >= 8);
+  assert.ok(graph.importCount >= 3);
+  assert.ok(graph.nodes.some(n => n.relPath === 'server/index.mjs'));
+});
 
 test('textToBinary produces valid binary bitstrings', () => {
   const bits = textToBinary('AI', 16);

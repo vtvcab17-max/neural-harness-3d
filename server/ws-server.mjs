@@ -72,7 +72,7 @@ function parseWsFrames(buffer) {
   return { frames, remaining: buffer.subarray(offset) };
 }
 
-export function createHarnessServer({ publicDir, historyLimit = 40, getState } = {}) {
+export function createHarnessServer({ publicDir, historyLimit = 40, getState, getRepos, onAddRepo } = {}) {
   const clients = new Set();
   const history = [];
   const activeJobs = new Map(); // source -> latest event
@@ -93,6 +93,8 @@ export function createHarnessServer({ publicDir, historyLimit = 40, getState } =
 
   function broadcastEvent(rawEvent) {
     const event = normalizeEvent(rawEvent);
+    if (rawEvent.repoNodeId) event.repoNodeId = rawEvent.repoNodeId;
+    if (rawEvent.repoName) event.repoName = rawEvent.repoName;
     totalEvents++;
     history.push(event);
     if (history.length > historyLimit) history.shift();
@@ -104,6 +106,10 @@ export function createHarnessServer({ publicDir, historyLimit = 40, getState } =
 
   function broadcastState(state) {
     broadcastFrame({ type: 'state', state });
+  }
+
+  function broadcastRepos(repos) {
+    broadcastFrame({ type: 'repos', repos });
   }
 
   function setCors(res) {
@@ -146,6 +152,33 @@ export function createHarnessServer({ publicDir, historyLimit = 40, getState } =
           const event = broadcastEvent(parsed);
           res.writeHead(202, { 'Content-Type': 'application/json; charset=utf-8' });
           res.end(JSON.stringify({ ok: true, event }));
+        } catch (err) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: err.message }));
+        }
+      });
+      return;
+    }
+
+    if (req.method === 'GET' && url.pathname === '/repos') {
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: true, repos: getRepos ? getRepos() : [] }));
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/repos/add') {
+      let body = '';
+      req.on('data', chunk => {
+        body += chunk;
+        if (body.length > 64_000) req.destroy();
+      });
+      req.on('end', () => {
+        try {
+          const parsed = body ? JSON.parse(body) : {};
+          if (!onAddRepo) throw new Error('Repo manager chưa sẵn sàng');
+          const repos = onAddRepo(parsed.path);
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: true, repos }));
         } catch (err) {
           res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
           res.end(JSON.stringify({ ok: false, error: err.message }));
@@ -201,7 +234,8 @@ export function createHarnessServer({ publicDir, historyLimit = 40, getState } =
         totalEvents,
         history,
         activeJobs: Object.fromEntries(activeJobs),
-        state: getState ? getState() : null
+        state: getState ? getState() : null,
+        repos: getRepos ? getRepos() : []
       });
       socket.write(encodeWsFrame(hello));
     }
@@ -243,6 +277,7 @@ export function createHarnessServer({ publicDir, historyLimit = 40, getState } =
     server,
     broadcastEvent,
     broadcastState,
+    broadcastRepos,
     getStats: () => ({ clients: clients.size, totalEvents })
   };
 }

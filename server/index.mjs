@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHarnessServer } from './ws-server.mjs';
 import { startWatchers } from './watchers.mjs';
+import { createRepoManager } from './repo-scanner.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, '..');
@@ -10,11 +11,19 @@ const publicDir = path.join(projectRoot, 'public');
 const HOST = process.env.HARNESS_HOST || '';
 const PORT = Number(process.env.HARNESS_PORT || 8787);
 
-let watchersHandle = null;
+const extraRepos = (process.env.WATCH_REPOS || '')
+  .split(/[;,]/)
+  .map(s => s.trim())
+  .filter(Boolean);
 
-const { server, broadcastEvent, broadcastState } = createHarnessServer({
+let watchersHandle = null;
+let repoManager = null;
+
+const { server, broadcastEvent, broadcastState, broadcastRepos } = createHarnessServer({
   publicDir,
-  getState: () => (watchersHandle ? watchersHandle.getState() : null)
+  getState: () => (watchersHandle ? watchersHandle.getState() : null),
+  getRepos: () => (repoManager ? repoManager.getGraphs() : []),
+  onAddRepo: repoPath => repoManager.addRepo(repoPath)
 });
 
 watchersHandle = startWatchers({
@@ -23,17 +32,33 @@ watchersHandle = startWatchers({
   onStateChange: st => broadcastState(st)
 });
 
+repoManager = createRepoManager({
+  initialPaths: [projectRoot, ...extraRepos],
+  onGraphChange: graphs => broadcastRepos(graphs),
+  onFileActivity: ({ repoName, relPath, nodeId }) => {
+    broadcastEvent({
+      source: relPath.includes('spec') ? 'speckit' : 'harness',
+      eventType: 'code',
+      tag: `REPO:${repoName.toUpperCase().slice(0, 12)}`,
+      summary: `Tệp thay đổi: ${relPath}`,
+      channel: 'repo-watcher',
+      repoName,
+      repoNodeId: nodeId
+    });
+  }
+});
+
 const onListening = () => {
   const displayHost = HOST || '127.0.0.1';
   console.log(`[Neural Harness 3D] Running on http://${displayHost}:${PORT} (and http://localhost:${PORT})`);
   console.log(`[Neural Harness 3D] WebSocket : ws://${displayHost}:${PORT}/ws`);
-  console.log(`[Neural Harness 3D] Sources   : Claude · ChatGPT · Antigravity · Local LLM (Ollama/LM Studio) · Spec-Kit`);
+  console.log(`[Neural Harness 3D] Repos     : ${repoManager.getGraphs().map(r => `${r.name} (${r.fileCount} files, ${r.importCount} imports)`).join(', ')}`);
 
   broadcastEvent({
     source: 'harness',
     eventType: 'hook',
     tag: 'HARNESS:ONLINE',
-    summary: `Sẵn sàng nhận dữ liệu thực tại ws://${displayHost}:${PORT}/ws`,
+    summary: `Sẵn sàng theo dõi AI & cấu trúc Repo 3D tại ws://${displayHost}:${PORT}/ws`,
     channel: 'system'
   });
 };
@@ -43,5 +68,6 @@ else server.listen(PORT, onListening);
 
 process.on('SIGINT', () => {
   watchersHandle?.stop();
+  repoManager?.stop();
   server.close(() => process.exit(0));
 });

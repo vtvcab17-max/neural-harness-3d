@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Neural Harness 3D — Claude · ChatGPT · Antigravity · Local LLM</title>
+  <title>Neural Harness 3D — AI Brain × Repo Architecture (X, Y, Z)</title>
   <style>
     :root {
       --bg: #080a0e;
@@ -20,6 +20,13 @@
       --harness: #a5b4fc;
       --ok: #34d399;
       --warn: #fbbf24;
+      --layer-root: #f8fafc;
+      --layer-spec: #e2e8f0;
+      --layer-ui: #5eead4;
+      --layer-entry: #f5c26b;
+      --layer-core: #60a5fa;
+      --layer-test: #4ade80;
+      --layer-config: #a5b4fc;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -32,7 +39,7 @@
     .app { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
     header {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 8px; padding: 9px 14px; border-bottom: 1px solid var(--border); background: var(--card);
+      gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--border); background: var(--card);
     }
     .brand { display: flex; align-items: center; gap: 10px; }
     .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 10px var(--warn); }
@@ -47,6 +54,12 @@
     }
     button:hover { color: var(--fg); border-color: #3b4659; }
     button.active { background: var(--content); color: var(--fg); border-color: #58657a; font-weight: 500; }
+    input[type="text"] {
+      background: var(--bg); color: var(--fg); border: 1px solid var(--border);
+      border-radius: 6px; padding: 5px 8px; font-size: 12px; width: 100%; outline: none;
+      user-select: text;
+    }
+    input[type="text"]:focus { border-color: var(--antigravity); }
     .badge {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 11px; padding: 2px 7px; border-radius: 999px;
@@ -66,7 +79,7 @@
       background: rgba(14, 17, 23, 0.86); border: 1px solid var(--border);
       border-radius: 8px; padding: 8px 10px; backdrop-filter: blur(6px);
     }
-    .legend-item { display: flex; align-items: center; gap: 7px; color: var(--muted); line-height: 1.65; }
+    .legend-item { display: flex; align-items: center; gap: 7px; color: var(--muted); line-height: 1.6; }
     .swatch { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
     .hud-bl {
       position: absolute; bottom: 12px; left: 12px;
@@ -78,12 +91,12 @@
       border-radius: 8px; padding: 5px 8px; backdrop-filter: blur(6px);
     }
     aside {
-      width: 375px; max-width: 100%; border-left: 1px solid var(--border);
+      width: 385px; max-width: 100%; border-left: 1px solid var(--border);
       background: var(--card); display: flex; flex-direction: column;
     }
-    .tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; border-bottom: 1px solid var(--border); }
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--border); }
     .tab-btn {
-      border: none; border-radius: 0; padding: 9px 6px; font-size: 12px;
+      border: none; border-radius: 0; padding: 9px 4px; font-size: 11.5px;
       border-bottom: 2px solid transparent; color: var(--muted);
     }
     .tab-btn.active { background: var(--content); color: var(--fg); border-bottom-color: var(--antigravity); }
@@ -101,6 +114,8 @@
       padding: 8px 10px; border-radius: 7px; border: 1px solid var(--border);
       background: rgba(22, 27, 36, 0.55); font-size: 12px;
     }
+    .card-item.clickable { cursor: pointer; }
+    .card-item.clickable:hover { border-color: #46546b; }
     .card-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
     .card-msg { color: var(--muted); line-height: 1.45; }
     .status-pill {
@@ -124,19 +139,16 @@
       <div class="brand">
         <div id="wsDot" class="dot"></div>
         <div>
-          <div class="title">NEURAL HARNESS 3D — MULTI-AI LIVE BRAIN</div>
-          <div class="sub">Claude · ChatGPT · Antigravity · Local LLM (Ollama/LM Studio) · Spec-Kit</div>
+          <div class="title">NEURAL HARNESS 3D — AI BRAIN × REPO TOPOLOGY</div>
+          <div class="sub">Claude · ChatGPT · Antigravity · Local LLM · Cấu trúc Repo & Luồng dữ liệu (X, Y, Z)</div>
         </div>
       </div>
       <div class="btn-row">
         <span id="wsBadge" class="badge">CONNECTING...</span>
+        <button data-view="repo" class="view-btn">Cấu trúc Repo (XYZ)</button>
+        <button data-view="brain" class="view-btn active">Não AI</button>
+        <button data-view="hybrid" class="view-btn">Kết hợp</button>
         <button id="modeBtn" class="active">Chế độ: Live WS</button>
-        <button data-filter="all" class="filter-btn active">Tất cả</button>
-        <button data-filter="claude" class="filter-btn">Claude</button>
-        <button data-filter="chatgpt" class="filter-btn">ChatGPT</button>
-        <button data-filter="antigravity" class="filter-btn">Antigravity</button>
-        <button data-filter="local" class="filter-btn">Local AI</button>
-        <button data-filter="speckit" class="filter-btn">Spec-Kit</button>
       </div>
     </header>
 
@@ -145,15 +157,8 @@
         <canvas id="brainCanvas"></canvas>
 
         <div class="hud-tl">
-          <div class="hud-box">
-            <div class="legend-item"><span class="swatch" style="background:var(--claude);box-shadow:0 0 7px var(--claude)"></span>-X Trái: Claude Cortex</div>
-            <div class="legend-item"><span class="swatch" style="background:var(--chatgpt);box-shadow:0 0 7px var(--chatgpt)"></span>+X Phải: ChatGPT Cortex</div>
-            <div class="legend-item"><span class="swatch" style="background:var(--antigravity);box-shadow:0 0 7px var(--antigravity)"></span>+Y Đỉnh: Antigravity Orchestrator</div>
-            <div class="legend-item"><span class="swatch" style="background:var(--local);box-shadow:0 0 7px var(--local)"></span>-Y/-Z Tiểu não: Local LLM (Ollama/LM Studio)</div>
-            <div class="legend-item"><span class="swatch" style="background:var(--speckit);box-shadow:0 0 7px var(--speckit)"></span>+Z Trước: Spec-Kit Memory</div>
-            <div class="legend-item"><span class="swatch" style="background:var(--harness);box-shadow:0 0 7px var(--harness)"></span>0,0,0 Lõi: Agent Harness Bus</div>
-          </div>
-          <div class="hud-box" style="color:var(--muted)">X(Hoành) · Y(Tung) · Z(Cao) | Drag xoay · Scroll zoom</div>
+          <div id="legendBox" class="hud-box"></div>
+          <div id="axisHint" class="hud-box" style="color:var(--muted)">X(Hoành) · Y(Tung) · Z(Cao) | Drag xoay · Scroll zoom</div>
         </div>
 
         <div class="hud-bl">
@@ -179,23 +184,44 @@
             <span id="inspGroup" class="badge">HARNESS</span>
           </div>
           <div id="inspDesc" style="color:var(--muted);line-height:1.4;margin-bottom:6px;font-size:12px">
-            Bấm vào bất kỳ nút nào trên não 3D để xem tọa độ (X, Y, Z) và vai trò xử lý.
+            Bấm vào bất kỳ nút AI hoặc tệp tin nào trên không gian 3D để xem tọa độ (X, Y, Z) và luồng thông tin.
           </div>
           <div class="mono" style="display:flex;justify-content:space-between;color:var(--muted);font-size:11px">
-            <span id="inspCoord">XYZ: (0.00, 0.10, 0.05)</span>
+            <span id="inspCoord">XYZ: (0.00, 0.08, 0.04)</span>
             <span id="inspBin" style="color:var(--fg)">01001000</span>
           </div>
         </div>
 
         <!-- Tabs -->
         <div class="tabs">
-          <button class="tab-btn active" data-tab="jobs">Công việc</button>
+          <button class="tab-btn active" data-tab="repos">Repo (XYZ)</button>
+          <button class="tab-btn" data-tab="jobs">Công việc</button>
           <button class="tab-btn" data-tab="feed">Suy nghĩ (<span id="pulseCount">0</span>)</button>
-          <button class="tab-btn" data-tab="local">Local & Kênh</button>
+          <button class="tab-btn" data-tab="local">Local AI</button>
         </div>
 
-        <!-- TAB 1: Clear Jobs & Spec-Kit Tasks -->
-        <div id="tab-jobs" class="tab-pane active">
+        <!-- TAB 1: Repo Structure & Data Flow -->
+        <div id="tab-repos" class="tab-pane active">
+          <div class="sec-label"><span>Thêm Repo cục bộ vào trục tọa độ 3D</span></div>
+          <div style="display:flex;gap:5px">
+            <input id="repoPathInput" type="text" placeholder="Ví dụ: C:\Users\Admin\my-project" />
+            <button id="addRepoBtn" class="active" style="white-space:nowrap">+ Quét</button>
+          </div>
+          <div id="repoAddStatus" class="mono" style="font-size:11px;color:var(--muted)"></div>
+
+          <div style="display:flex;gap:6px;margin-top:2px">
+            <button id="traceFlowBtn" class="active" style="flex:1">▶ Chạy luồng thông tin qua Repo</button>
+          </div>
+
+          <div class="sec-label" style="margin-top:6px"><span>Các Repo đang hiển thị</span><span id="repoCountBadge" class="mono">0</span></div>
+          <div id="reposList" style="display:flex;flex-direction:column;gap:6px"></div>
+
+          <div class="sec-label" style="margin-top:6px"><span>Bản đồ tệp & kết nối import</span></div>
+          <div id="repoFilesList" style="display:flex;flex-direction:column;gap:5px"></div>
+        </div>
+
+        <!-- TAB 2: Clear Jobs & Spec-Kit Tasks -->
+        <div id="tab-jobs" class="tab-pane">
           <div class="sec-label"><span>Trạng thái công việc từng AI</span><span class="mono">REALTIME</span></div>
           <div id="agentJobsList" style="display:flex;flex-direction:column;gap:6px"></div>
 
@@ -203,7 +229,7 @@
           <div id="specTasksList" style="display:flex;flex-direction:column;gap:5px"></div>
         </div>
 
-        <!-- TAB 2: Live Thought & Impulse Stream -->
+        <!-- TAB 3: Live Thought & Impulse Stream -->
         <div id="tab-feed" class="tab-pane">
           <div class="sec-label"><span>Bắn xung kiểm tra WebSocket</span></div>
           <div class="grid-3" style="margin-bottom:6px">
@@ -217,12 +243,12 @@
           <div id="feed" style="display:flex;flex-direction:column;gap:7px"></div>
         </div>
 
-        <!-- TAB 3: Local Models (Ollama/LM Studio) & Connected Channels -->
+        <!-- TAB 4: Local Models & Channels -->
         <div id="tab-local" class="tab-pane">
-          <div class="sec-label"><span>Mô hình Local đang phát hiện (Zero-API)</span></div>
+          <div class="sec-label"><span>Mô hình Local (Ollama / LM Studio)</span></div>
           <div id="localModelsList" style="display:flex;flex-direction:column;gap:6px"></div>
 
-          <div class="sec-label" style="margin-top:10px"><span>Tình trạng các kênh kết nối cục bộ</span></div>
+          <div class="sec-label" style="margin-top:10px"><span>Tình trạng kênh kết nối cục bộ</span></div>
           <div id="channelsList" style="display:flex;flex-direction:column;gap:6px"></div>
         </div>
       </aside>
@@ -246,7 +272,16 @@
         local: '#4ade80',
         speckit: '#f8fafc',
         harness: '#a5b4fc',
+        // Repo layers
+        root: '#f8fafc',
+        spec: '#e2e8f0',
+        ui: '#5eead4',
+        entry: '#f5c26b',
+        core: '#60a5fa',
+        test: '#4ade80',
+        config: '#a5b4fc',
         idleEdge: 'rgba(148, 163, 184, 0.10)',
+        importEdge: 'rgba(96, 165, 250, 0.34)',
         idleNode: 'rgba(148, 163, 184, 0.28)',
         axis: 'rgba(226, 232, 240, 0.34)',
         grid: 'rgba(148, 163, 184, 0.07)'
@@ -261,59 +296,49 @@
 
       let width = 0, height = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
       let rotY = 0.55, rotX = 0.26, targetRotY = rotY, targetRotX = rotX;
-      let zoom = 1.05, targetZoom = 1.05;
+      let zoom = 1.02, targetZoom = 1.02;
       let isDragging = false, lastX = 0, lastY = 0, dragMoved = false;
       let autoRotate = true, showAxes = true, showBinary = true;
-      let activeFilter = 'all';
+      let viewMode = 'brain'; // 'brain' | 'repo' | 'hybrid'
       let demoMode = false;
       let totalPulses = 0;
       let selectedNode = null, hoveredNode = null;
       let activeJobs = {};
       let serverState = { specTasks: [], localModels: [], channels: {} };
+      let repoGraphs = [];
 
+      // --- 1. AI Brain Graph ---
       let seed = 42;
       const rand = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
 
-      const nodes = [];
-      const edges = [];
-      const pulses = [];
+      const brainNodes = [];
+      const brainEdges = [];
+      const brainPulses = [];
 
       const anchors = [
-        // Spec-Kit Prefrontal (+Z)
         { id: 'sk_const', label: 'Spec-Kit: Constitution', group: 'speckit', x: 0.0,   y: 0.36,  z: 0.90, desc: 'Hiến pháp hệ thống (.specify/memory/constitution.md).' },
         { id: 'sk_spec',  label: 'Spec-Kit: /specify',     group: 'speckit', x: -0.15, y: 0.56,  z: 0.74, desc: 'Đặc tả yêu cầu chức năng (spec.md).' },
         { id: 'sk_plan',  label: 'Spec-Kit: /plan',        group: 'speckit', x: 0.15,  y: 0.56,  z: 0.74, desc: 'Kế hoạch kiến trúc (plan.md).' },
         { id: 'sk_tasks', label: 'Spec-Kit: /tasks',       group: 'speckit', x: 0.0,   y: 0.68,  z: 0.38, desc: 'Danh sách công việc nguyên tử (tasks.md).' },
-
-        // Agent Harness Core (0,0,0)
-        { id: 'hr_bus',   label: 'Harness: Neural Bus',    group: 'harness', x: 0.0,   y: 0.08,  z: 0.04, desc: 'Trục trung tâm kết nối mọi AI & mô hình local qua WebSocket.' },
-        { id: 'hr_hooks', label: 'Harness: Local Hooks',   group: 'harness', x: 0.0,   y: -0.24, z: 0.14, desc: 'Thu nhận Hooks, JSONL Watchers, Ollama Probe & DOM Observer.' },
+        { id: 'hr_bus',   label: 'Harness: Neural Bus',    group: 'harness', x: 0.0,   y: 0.08,  z: 0.04, desc: 'Trục trung tâm kết nối mọi AI & cấu trúc Repo.' },
+        { id: 'hr_hooks', label: 'Harness: Local Hooks',   group: 'harness', x: 0.0,   y: -0.24, z: 0.14, desc: 'Thu nhận Hooks, JSONL, Repo Watcher & Ollama Probe.' },
         { id: 'hr_eval',  label: 'Harness: Verifier',      group: 'harness', x: 0.0,   y: -0.68, z: 0.02, desc: 'Thân não kiểm định kết quả và đối chiếu Spec-Kit.' },
-
-        // Claude Cortex (Left Hemisphere: -X)
         { id: 'cl_think', label: 'Claude: Thinking',       group: 'claude',  x: -0.70, y: 0.44,  z: 0.30, desc: 'Luồng suy nghĩ (Extended Thinking) của Claude.' },
-        { id: 'cl_mcp',   label: 'Claude: Tool / MCP',     group: 'claude',  x: -0.84, y: 0.04,  z: -0.10, desc: 'Gọi công cụ đọc/sửa file, bash, MCP qua Claude Code Hooks.' },
+        { id: 'cl_mcp',   label: 'Claude: Tool / MCP',     group: 'claude',  x: -0.84, y: 0.04,  z: -0.10, desc: 'Gọi công cụ đọc/sửa file, bash, MCP.' },
         { id: 'cl_code',  label: 'Claude: Synthesis',      group: 'claude',  x: -0.58, y: 0.18,  z: -0.64, desc: 'Tổng hợp mã nguồn & phản hồi của Claude.' },
-
-        // ChatGPT Cortex (Right Hemisphere: +X)
         { id: 'gp_reason',label: 'ChatGPT: Reasoning',     group: 'chatgpt', x: 0.70,  y: 0.44,  z: 0.30, desc: 'Luồng suy luận của ChatGPT / Codex CLI.' },
         { id: 'gp_tools', label: 'ChatGPT: Tool Call',     group: 'chatgpt', x: 0.84,  y: 0.04,  z: -0.10, desc: 'Gọi công cụ & thực thi lệnh từ ChatGPT.' },
         { id: 'gp_eval',  label: 'ChatGPT: Synthesis',     group: 'chatgpt', x: 0.58,  y: 0.18,  z: -0.64, desc: 'Đánh giá chéo & hoàn thiện đầu ra.' },
-
-        // Antigravity Orchestrator Crown (+Y, -Z)
-        { id: 'ag_think', label: 'Antigravity: Planner',   group: 'antigravity', x: 0.0,   y: 0.82, z: -0.18, desc: 'Vùng điều phối cấp cao của Antigravity (lập kế hoạch & phân công).' },
-        { id: 'ag_tools', label: 'Antigravity: Agent Tools', group: 'antigravity', x: -0.22, y: 0.72, z: -0.52, desc: 'Thực thi công cụ tệp, terminal, trình duyệt và GitHub.' },
+        { id: 'ag_think', label: 'Antigravity: Planner',   group: 'antigravity', x: 0.0,   y: 0.82, z: -0.18, desc: 'Điều phối cấp cao của Antigravity.' },
+        { id: 'ag_tools', label: 'Antigravity: Agent Tools', group: 'antigravity', x: -0.22, y: 0.72, z: -0.52, desc: 'Thực thi công cụ tệp, terminal và GitHub.' },
         { id: 'ag_sub',   label: 'Antigravity: Subagents', group: 'antigravity', x: 0.22,  y: 0.72, z: -0.52, desc: 'Điều phối subagent chạy song song.' },
-
-        // Local Models Cerebellum (-Y, -Z)
-        { id: 'lc_ollama',label: 'Local: Ollama / LM Studio', group: 'local', x: 0.0,   y: -0.44, z: -0.66, desc: 'Tiểu não suy luận cục bộ (Ollama 11434 / LM Studio 1234 — 0 API).' },
-        { id: 'lc_infer', label: 'Local: Token Stream',       group: 'local', x: -0.30, y: -0.52, z: -0.78, desc: 'Sinh token nội bộ trên GPU/CPU máy tính của bạn.' },
-        { id: 'lc_embed', label: 'Local: RAG / Embed',        group: 'local', x: 0.30,  y: -0.52, z: -0.78, desc: 'Tìm kiếm ngữ cảnh cục bộ & nhúng vector offline.' }
+        { id: 'lc_ollama',label: 'Local: Ollama / LM Studio', group: 'local', x: 0.0,   y: -0.44, z: -0.66, desc: 'Tiểu não suy luận cục bộ (Ollama / LM Studio).' },
+        { id: 'lc_infer', label: 'Local: Token Stream',       group: 'local', x: -0.30, y: -0.52, z: -0.78, desc: 'Sinh token nội bộ trên máy tính.' },
+        { id: 'lc_embed', label: 'Local: RAG / Embed',        group: 'local', x: 0.30,  y: -0.52, z: -0.78, desc: 'Tìm kiếm ngữ cảnh cục bộ offline.' }
       ];
+      anchors.forEach(a => brainNodes.push({ ...a, isAnchor: true, radius: 4.4, energy: 0.28, binary: '01001101' }));
 
-      anchors.forEach(a => nodes.push({ ...a, isAnchor: true, radius: 4.5, energy: 0.3, binary: '01001101' }));
-
-      for (let i = 0; i < 72; i++) {
+      for (let i = 0; i < 66; i++) {
         const side = i % 2 === 0 ? -1 : 1;
         const theta = rand() * Math.PI * 2;
         const phi = Math.acos(2 * rand() - 1);
@@ -321,30 +346,29 @@
         let y = Math.cos(phi) * 0.68 + 0.14;
         let z = Math.sin(phi) * Math.sin(theta) * 0.94;
         if (y < -0.15) { x *= 0.80; z *= 0.88; }
-
         let group = side < 0 ? 'claude' : 'chatgpt';
         if (y > 0.52 && z < 0.05 && Math.abs(x) < 0.45) group = 'antigravity';
         else if (y < -0.25 && z < -0.35 && Math.abs(x) < 0.52) group = 'local';
         else if (Math.abs(x) < 0.26 && z > 0.25 && y > 0.15) group = 'speckit';
         else if (Math.abs(x) < 0.24 && y <= 0.15 && z >= -0.35) group = 'harness';
 
-        nodes.push({
+        brainNodes.push({
           id: `n_${i}`, label: `${group.toUpperCase()} Synapse #${i + 1}`, group,
-          x, y, z, isAnchor: false, radius: 2.2 + rand(), energy: 0.05, binary: '01101010',
+          x, y, z, isAnchor: false, radius: 2.1 + rand(), energy: 0.05, binary: '01101010',
           desc: `Nút thần kinh ${group.toUpperCase()} tại (${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}).`
         });
       }
 
-      const findIdx = id => nodes.findIndex(n => n.id === id);
-      const edgeSet = new Set();
-      function addEdge(a, b, isBridge = false) {
+      const findBrainIdx = id => brainNodes.findIndex(n => n.id === id);
+      const bEdgeSet = new Set();
+      function addBrainEdge(a, b, isBridge = false) {
         if (a < 0 || b < 0 || a === b) return;
         const key = a < b ? `${a}-${b}` : `${b}-${a}`;
-        if (edgeSet.has(key)) return;
-        edgeSet.add(key);
-        const na = nodes[a], nb = nodes[b];
+        if (bEdgeSet.has(key)) return;
+        bEdgeSet.add(key);
+        const na = brainNodes[a], nb = brainNodes[b];
         const bulge = isBridge ? 0.18 : 0.1;
-        edges.push({
+        brainEdges.push({
           a, b, isBridge, energy: 0,
           ctrl: {
             x: (na.x + nb.x) * 0.5 * (1 + bulge),
@@ -363,31 +387,189 @@
         ['gp_reason','gp_tools'],['gp_tools','gp_eval'],['gp_eval','hr_bus'],['gp_eval','hr_eval'],
         ['ag_think','ag_tools'],['ag_think','ag_sub'],['ag_tools','ag_sub'],['ag_tools','hr_bus'],['ag_sub','hr_eval'],
         ['lc_ollama','lc_infer'],['lc_ollama','lc_embed'],['lc_infer','lc_embed'],['lc_infer','hr_bus']
-      ].forEach(([u, v]) => addEdge(findIdx(u), findIdx(v), true));
+      ].forEach(([u, v]) => addBrainEdge(findBrainIdx(u), findBrainIdx(v), true));
 
-      for (let i = 0; i < nodes.length; i++) {
+      for (let i = 0; i < brainNodes.length; i++) {
         const list = [];
-        for (let j = 0; j < nodes.length; j++) {
+        for (let j = 0; j < brainNodes.length; j++) {
           if (i === j) continue;
-          const d = Math.hypot(nodes[i].x - nodes[j].x, nodes[i].y - nodes[j].y, nodes[i].z - nodes[j].z);
+          const d = Math.hypot(brainNodes[i].x - brainNodes[j].x, brainNodes[i].y - brainNodes[j].y, brainNodes[i].z - brainNodes[j].z);
           if (d < 0.52) list.push({ j, d });
         }
         list.sort((p, q) => p.d - q.d);
-        for (let k = 0; k < Math.min(nodes[i].isAnchor ? 5 : 3, list.length); k++) addEdge(i, list[k].j);
+        for (let k = 0; k < Math.min(brainNodes[i].isAnchor ? 5 : 3, list.length); k++) addBrainEdge(i, list[k].j);
       }
 
-      function spawnPulse(edgeIdx, reverse, group, bits) {
-        const e = edges[edgeIdx];
+      // --- 2. Repo 3D Graph ---
+      let repoNodes = [];
+      let repoEdges = [];
+      const repoPulses = [];
+
+      function rebuildRepoScene(graphs) {
+        repoGraphs = graphs || [];
+        repoNodes = [];
+        repoEdges = [];
+        const idToIdx = new Map();
+
+        for (const g of repoGraphs) {
+          for (const n of g.nodes) {
+            const idx = repoNodes.length;
+            idToIdx.set(n.id, idx);
+            repoNodes.push({
+              ...n,
+              group: n.layer || 'core',
+              radius: n.isRoot ? 5.8 : n.isDir ? 4.0 : 3.0,
+              energy: n.isRoot ? 0.5 : 0.16,
+              binary: '01010010',
+              desc: n.isRoot
+                ? `Thư mục gốc Repo ${n.repoName} (${g.fileCount} tệp, ${g.importCount} kết nối import).`
+                : `Tệp/thư mục [${n.layer.toUpperCase()}] trong ${n.repoName}: ${n.relPath}`
+            });
+          }
+        }
+
+        for (const g of repoGraphs) {
+          for (const e of g.edges) {
+            const a = idToIdx.get(e.from);
+            const b = idToIdx.get(e.to);
+            if (a === undefined || b === undefined) continue;
+            const na = repoNodes[a], nb = repoNodes[b];
+            const arc = e.kind === 'import' ? 0.22 : 0.06;
+            repoEdges.push({
+              a, b, kind: e.kind, energy: e.kind === 'import' ? 0.22 : 0,
+              ctrl: {
+                x: (na.x + nb.x) * 0.5,
+                y: (na.y + nb.y) * 0.5 + arc,
+                z: (na.z + nb.z) * 0.5
+              }
+            });
+          }
+        }
+
+        renderReposPanel();
+      }
+
+      function spawnBrainPulse(edgeIdx, reverse, group, bits) {
+        const e = brainEdges[edgeIdx];
         if (!e) return;
-        pulses.push({
+        brainPulses.push({
           edgeIdx, t: reverse ? 1 : 0, dir: reverse ? -1 : 1,
-          speed: 0.014 + Math.random() * 0.01, group, bits: bits || '01011010'
+          speed: 0.015 + Math.random() * 0.01, group, bits: bits || '01011010'
         });
         e.energy = 1;
-        nodes[reverse ? e.b : e.a].energy = 1;
+        brainNodes[reverse ? e.b : e.a].energy = 1;
       }
 
-      // --- Render Sidebar Panels ---
+      function spawnRepoPulse(edgeIdx, reverse, group, bits) {
+        const e = repoEdges[edgeIdx];
+        if (!e) return;
+        repoPulses.push({
+          edgeIdx, t: reverse ? 1 : 0, dir: reverse ? -1 : 1,
+          speed: 0.016 + Math.random() * 0.008, group, bits: bits || '01010110'
+        });
+        e.energy = 1;
+        repoNodes[reverse ? e.b : e.a].energy = 1;
+      }
+
+      function fireRepoFlowFromNode(nodeId, bits = '01001101') {
+        const idx = repoNodes.findIndex(n => n.id === nodeId);
+        if (idx < 0) return;
+        repoNodes[idx].energy = 1;
+        repoEdges.forEach((e, eIdx) => {
+          if (e.a === idx || e.b === idx) {
+            spawnRepoPulse(eIdx, e.b === idx, repoNodes[idx].group, bits);
+          }
+        });
+      }
+
+      function traceFullRepoFlow() {
+        if (!repoEdges.length) return;
+        // Fire import chains first, then hierarchy flows
+        const imports = repoEdges.map((e, i) => ({ e, i })).filter(x => x.e.kind === 'import');
+        const list = imports.length ? imports : repoEdges.map((e, i) => ({ e, i })).slice(0, 12);
+        list.forEach((item, step) => {
+          setTimeout(() => {
+            const srcNode = repoNodes[item.e.a];
+            spawnRepoPulse(item.i, false, srcNode.group, '0100100101001101');
+          }, step * 260);
+        });
+      }
+
+      // --- Legend & Panels ---
+      function updateLegend() {
+        const box = document.getElementById('legendBox');
+        const hint = document.getElementById('axisHint');
+        if (viewMode === 'repo') {
+          box.innerHTML = `
+            <div class="legend-item"><span class="swatch" style="background:var(--layer-spec)"></span>+Z Trước: Spec-Kit & Docs</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--layer-ui)"></span>+Z Giữa: Giao diện UI / Bridge</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--layer-entry)"></span>0 Lõi: Entry / CLI / Hooks</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--layer-core)"></span>-Z Sâu: Server / Core Logic</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--layer-test)"></span>-Z Cuối: Tests & Kiểm định</div>
+            <div class="legend-item"><span class="swatch" style="background:#60a5fa;box-shadow:0 0 6px #60a5fa"></span>Dây xanh: Luồng import thật giữa các tệp</div>
+          `;
+          hint.textContent = 'X(Hoành: Module/Repo) · Y(Tung: Độ sâu thư mục) · Z(Cao: Spec → Core → Test)';
+        } else {
+          box.innerHTML = `
+            <div class="legend-item"><span class="swatch" style="background:var(--claude);box-shadow:0 0 7px var(--claude)"></span>-X Trái: Claude Cortex</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--chatgpt);box-shadow:0 0 7px var(--chatgpt)"></span>+X Phải: ChatGPT Cortex</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--antigravity);box-shadow:0 0 7px var(--antigravity)"></span>+Y Đỉnh: Antigravity Orchestrator</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--local);box-shadow:0 0 7px var(--local)"></span>-Y/-Z Tiểu não: Local LLM (Ollama/LM Studio)</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--speckit);box-shadow:0 0 7px var(--speckit)"></span>+Z Trước: Spec-Kit Memory</div>
+          `;
+          hint.textContent = 'X(Hoành: AI / Repo) · Y(Tung: Tầng xử lý) · Z(Cao: Đầu vào → Thực thi → Kiểm định)';
+        }
+      }
+
+      function renderReposPanel() {
+        document.getElementById('repoCountBadge').textContent = `${repoGraphs.length} repo`;
+        const rList = document.getElementById('reposList');
+        const fList = document.getElementById('repoFilesList');
+
+        if (!repoGraphs.length) {
+          rList.innerHTML = `<div class="card-msg">Đang tải cấu trúc repo...</div>`;
+          fList.innerHTML = '';
+          return;
+        }
+
+        rList.innerHTML = repoGraphs.map(g => `
+          <div class="card-item">
+            <div class="card-head">
+              <span style="font-weight:600;color:var(--fg)">📁 ${g.name}</span>
+              <span class="status-pill run">${g.fileCount} tệp · ${g.importCount} import</span>
+            </div>
+            <div class="mono" style="font-size:10px;color:var(--muted);word-break:break-all">${g.rootPath}</div>
+          </div>
+        `).join('');
+
+        const fileNodes = repoNodes.filter(n => n.isFile);
+        fList.innerHTML = fileNodes.slice(0, 40).map(n => {
+          const col = COLORS[n.layer] || COLORS.core;
+          return `
+            <div class="card-item clickable file-pick" data-id="${n.id}" style="padding:6px 8px">
+              <div class="card-head" style="margin:0">
+                <span style="display:flex;align-items:center;gap:6px;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                  <span class="swatch" style="background:${col}"></span>
+                  <span>${n.relPath}</span>
+                </span>
+                <span class="mono" style="font-size:10px;color:var(--muted)">(${n.x.toFixed(1)},${n.y.toFixed(1)},${n.z.toFixed(1)})</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        fList.querySelectorAll('.file-pick').forEach(el => {
+          el.addEventListener('click', () => {
+            const node = repoNodes.find(n => n.id === el.dataset.id);
+            if (node) {
+              if (viewMode === 'brain') setViewMode('repo');
+              selectNode(node);
+              fireRepoFlowFromNode(node.id, '0100011001001100');
+            }
+          });
+        });
+      }
+
       function renderJobsPanel() {
         const jobsEl = document.getElementById('agentJobsList');
         jobsEl.innerHTML = AGENT_META.map(a => {
@@ -427,39 +609,17 @@
 
         const specEl = document.getElementById('specTasksList');
         const tasks = serverState?.specTasks || [];
-        if (!tasks.length) {
-          specEl.innerHTML = `<div class="card-msg" style="font-size:12px">Chưa thấy file specs/*/tasks.md.</div>`;
-        } else {
-          specEl.innerHTML = tasks.map(t => `
-            <div class="task-row ${t.done ? 'done' : ''}">
-              <span class="mono" style="color:${t.done ? 'var(--ok)' : 'var(--warn)'}">${t.done ? '[✓]' : '[ ]'}</span>
-              <span>${t.title}</span>
-            </div>
-          `).join('');
-        }
+        specEl.innerHTML = tasks.length
+          ? tasks.map(t => `<div class="task-row ${t.done ? 'done' : ''}"><span class="mono" style="color:${t.done ? 'var(--ok)' : 'var(--warn)'}">${t.done ? '[✓]' : '[ ]'}</span><span>${t.title}</span></div>`).join('')
+          : `<div class="card-msg" style="font-size:12px">Chưa thấy file specs/*/tasks.md.</div>`;
       }
 
       function renderLocalPanel() {
         const modelsEl = document.getElementById('localModelsList');
         const models = serverState?.localModels || [];
-        if (!models.length) {
-          modelsEl.innerHTML = `
-            <div class="card-item">
-              <div class="card-msg">Chưa phát hiện Ollama (<code>127.0.0.1:11434</code>) hoặc LM Studio (<code>127.0.0.1:1234</code>) đang mở trên máy. Khi bạn bật Ollama/LM Studio, tiểu não xanh lá sẽ tự động nhận diện.</div>
-            </div>
-          `;
-        } else {
-          modelsEl.innerHTML = models.map(m => `
-            <div class="card-item">
-              <div class="card-head">
-                <span style="display:flex;align-items:center;gap:6px;font-weight:600">
-                  <span class="swatch" style="background:var(--local);box-shadow:0 0 7px var(--local)"></span>${m.name}
-                </span>
-                <span class="status-pill ${m.status === 'RUNNING' ? 'run' : 'done'}">${m.engine} · ${m.status}</span>
-              </div>
-            </div>
-          `).join('');
-        }
+        modelsEl.innerHTML = models.length
+          ? models.map(m => `<div class="card-item"><div class="card-head"><span style="display:flex;align-items:center;gap:6px;font-weight:600"><span class="swatch" style="background:var(--local);box-shadow:0 0 7px var(--local)"></span>${m.name}</span><span class="status-pill ${m.status === 'RUNNING' ? 'run' : 'done'}">${m.engine} · ${m.status}</span></div></div>`).join('')
+          : `<div class="card-item"><div class="card-msg">Chưa phát hiện Ollama (<code>11434</code>) hoặc LM Studio (<code>1234</code>). Khi bật, tiểu não xanh lá sẽ tự hiện model.</div></div>`;
 
         const ch = serverState?.channels || {};
         const rows = [
@@ -471,10 +631,7 @@
         ];
         document.getElementById('channelsList').innerHTML = rows.map(r => `
           <div class="card-item">
-            <div class="card-head">
-              <span style="font-weight:600">${r.name}</span>
-              <span class="status-pill ${r.ok ? 'run' : ''}">${r.ok ? 'ĐÃ PHÁT HIỆN' : 'CHƯA CHẠY'}</span>
-            </div>
+            <div class="card-head"><span style="font-weight:600">${r.name}</span><span class="status-pill ${r.ok ? 'run' : ''}">${r.ok ? 'ĐÃ PHÁT HIỆN' : 'CHƯA CHẠY'}</span></div>
             <div class="mono" style="font-size:10px;color:var(--muted)">${r.desc}</div>
           </div>
         `).join('');
@@ -486,33 +643,32 @@
         activeJobs[ev.source] = ev;
         renderJobsPanel();
 
-        const fromIdx = findIdx(ev.fromNode);
-        const toIdx = findIdx(ev.toNode);
+        const fromIdx = findBrainIdx(ev.fromNode);
+        const toIdx = findBrainIdx(ev.toNode);
         const bits = ev.binary || '01010101';
 
         let sent = false;
-        for (let i = 0; i < edges.length; i++) {
-          const e = edges[i];
+        for (let i = 0; i < brainEdges.length; i++) {
+          const e = brainEdges[i];
           if ((e.a === fromIdx && e.b === toIdx) || (e.b === fromIdx && e.a === toIdx)) {
-            spawnPulse(i, e.b === fromIdx, ev.source, bits);
-            sent = true;
-            break;
+            spawnBrainPulse(i, e.b === fromIdx, ev.source, bits);
+            sent = true; break;
           }
         }
         if (!sent && fromIdx >= 0) {
-          const adj = edges.map((e, i) => ({ e, i })).filter(({ e }) => e.a === fromIdx || e.b === fromIdx);
+          const adj = brainEdges.map((e, i) => ({ e, i })).filter(({ e }) => e.a === fromIdx || e.b === fromIdx);
           if (adj.length) {
             const pick = adj[Math.floor(Math.random() * adj.length)];
-            spawnPulse(pick.i, pick.e.b === fromIdx, ev.source, bits);
+            spawnBrainPulse(pick.i, pick.e.b === fromIdx, ev.source, bits);
           }
         }
 
-        for (let k = 0; k < 2; k++) {
-          const rIdx = Math.floor(Math.random() * edges.length);
-          const e = edges[rIdx];
-          if (nodes[e.a].group === ev.source || nodes[e.b].group === ev.source) {
-            spawnPulse(rIdx, Math.random() > 0.5, ev.source, bits);
-          }
+        // If event points to a real file in a scanned repo, fire repo flow too!
+        if (ev.repoNodeId) {
+          fireRepoFlowFromNode(ev.repoNodeId, bits);
+        } else if (repoEdges.length && (ev.eventType === 'tool' || ev.eventType === 'code')) {
+          const rEdge = Math.floor(Math.random() * repoEdges.length);
+          spawnRepoPulse(rEdge, false, ev.source, bits);
         }
 
         const col = COLORS[ev.source] || COLORS.speckit;
@@ -532,24 +688,19 @@
         while (feed.children.length > 35) feed.removeChild(feed.lastChild);
       }
 
-      // --- WebSocket Connection ---
+      // --- WebSocket ---
       let ws = null;
       function connectWs() {
         const proto = location.protocol === 'https:' ? 'wss' : 'ws';
         ws = new WebSocket(`${proto}://${location.host}/ws?role=viewer`);
-
-        ws.onopen = () => {
-          wsDot.classList.add('live');
-          wsBadge.classList.add('live');
-          wsBadge.textContent = 'LIVE WS';
-        };
-
+        ws.onopen = () => { wsDot.classList.add('live'); wsBadge.classList.add('live'); wsBadge.textContent = 'LIVE WS'; };
         ws.onmessage = msg => {
           try {
             const data = JSON.parse(msg.data);
             if (data.type === 'hello') {
               if (data.activeJobs) activeJobs = data.activeJobs;
               if (data.state) serverState = data.state;
+              if (data.repos) rebuildRepoScene(data.repos);
               renderJobsPanel();
               renderLocalPanel();
               (data.history || []).slice(-8).forEach(ev => handleNeuralEvent(ev));
@@ -560,31 +711,28 @@
               serverState = data.state;
               renderJobsPanel();
               renderLocalPanel();
+            } else if (data.type === 'repos' && data.repos) {
+              rebuildRepoScene(data.repos);
             }
           } catch {}
         };
-
         ws.onclose = () => {
-          wsDot.classList.remove('live');
-          wsBadge.classList.remove('live');
-          wsBadge.textContent = 'RECONNECTING';
+          wsDot.classList.remove('live'); wsBadge.classList.remove('live'); wsBadge.textContent = 'RECONNECTING';
           setTimeout(connectWs, 2000);
         };
       }
       connectWs();
 
-      // Optional Demo Simulator
+      // Demo mode
       const demoPool = [
-        { source: 'claude', eventType: 'think', actionLabel: 'Suy luận', fromNode: 'sk_spec', toNode: 'cl_think', tag: 'CLAUDE:THINK', summary: 'Phân tích spec.md & kiến trúc module', binary: '0100001101001100', channel: 'demo' },
-        { source: 'antigravity', eventType: 'tool', actionLabel: 'Gọi công cụ', fromNode: 'ag_think', toNode: 'ag_tools', tag: 'ANTIGRAVITY:TOOL', summary: 'Điều phối kiểm thử & đồng bộ repo', binary: '0100000101000111', channel: 'demo' },
-        { source: 'local', eventType: 'think', actionLabel: 'Suy luận', fromNode: 'lc_ollama', toNode: 'lc_infer', tag: 'LOCAL:OLLAMA', summary: 'Mô hình qwen2.5-coder chạy suy luận cục bộ', binary: '0100110001000011', channel: 'demo' },
-        { source: 'chatgpt', eventType: 'think', actionLabel: 'Suy luận', fromNode: 'sk_plan', toNode: 'gp_reason', tag: 'CHATGPT:REASON', summary: 'Phản biện chéo các trường hợp biên', binary: '0100011101010000', channel: 'demo' },
-        { source: 'speckit', eventType: 'task', actionLabel: 'Cập nhật Task', fromNode: 'sk_plan', toNode: 'sk_tasks', tag: 'SPECKIT:TASK', summary: 'Cập nhật tiến độ tasks.md', binary: '0101001101001011', channel: 'demo' }
+        { source: 'claude', eventType: 'think', actionLabel: 'Suy luận', fromNode: 'sk_spec', toNode: 'cl_think', tag: 'CLAUDE:THINK', summary: 'Phân tích spec.md & kiến trúc repo', binary: '0100001101001100', channel: 'demo' },
+        { source: 'antigravity', eventType: 'tool', actionLabel: 'Gọi công cụ', fromNode: 'ag_think', toNode: 'ag_tools', tag: 'ANTIGRAVITY:TOOL', summary: 'Cập nhật server/repo-scanner.mjs', binary: '0100000101000111', channel: 'demo' },
+        { source: 'local', eventType: 'think', actionLabel: 'Suy luận', fromNode: 'lc_ollama', toNode: 'lc_infer', tag: 'LOCAL:OLLAMA', summary: 'Mô hình local chạy kiểm tra code', binary: '0100110001000011', channel: 'demo' }
       ];
       let demoIdx = 0;
       setInterval(() => { if (demoMode) handleNeuralEvent(demoPool[demoIdx++ % demoPool.length]); }, 950);
 
-      // --- 3D Render ---
+      // --- 3D Projection & Render ---
       function project(x, y, z) {
         const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
         const x1 = x * cosY - z * sinY, z1 = x * sinY + z * cosY;
@@ -603,7 +751,7 @@
         };
       }
 
-      let projectedNodes = [];
+      let activeProjected = [];
       function resize() {
         const r = viewport.getBoundingClientRect();
         width = r.width; height = r.height;
@@ -612,75 +760,42 @@
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       }
 
-      function draw() {
-        requestAnimationFrame(draw);
-        if (!width || !height) return;
-        if (autoRotate && !isDragging) targetRotY += 0.0024;
-        rotY += (targetRotY - rotY) * 0.1;
-        rotX += (targetRotX - rotX) * 0.1;
-        zoom += (targetZoom - zoom) * 0.12;
+      function renderGraphLayer(nodeList, edgeList, pulseList, dimFactor = 1, isRepoLayer = false) {
+        const proj = nodeList.map((node, idx) => ({ ...project(node.x, node.y, node.z), node, idx }));
 
-        ctx.clearRect(0, 0, width, height);
-
-        if (showAxes) {
-          ctx.lineWidth = 0.75; ctx.strokeStyle = COLORS.grid;
-          for (let i = -6; i <= 6; i++) {
-            const v = (i / 6) * 1.25;
-            let p1 = project(v, -0.82, -1.25), p2 = project(v, -0.82, 1.25);
-            ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
-            p1 = project(-1.25, -0.82, v); p2 = project(1.25, -0.82, v);
-            ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
-          }
-          ctx.font = '12px ui-monospace, monospace';
-          [
-            { a: [-1.35, 0, 0], b: [1.35, 0, 0], lbl: '+X (Hoành)' },
-            { a: [0, -1.05, 0], b: [0, 1.18, 0], lbl: '+Y (Tung)' },
-            { a: [0, 0, -1.35], b: [0, 0, 1.35], lbl: '+Z (Cao)' }
-          ].forEach(ax => {
-            const p0 = project(...ax.a), p1 = project(...ax.b);
-            ctx.strokeStyle = COLORS.axis; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
-            ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
-            ctx.setLineDash([]);
-            ctx.fillStyle = 'rgba(148,163,184,0.72)';
-            ctx.fillText(ax.lbl, p1.x + 6, p1.y + 4);
-          });
-        }
-
-        projectedNodes = nodes.map((node, idx) => ({ ...project(node.x, node.y, node.z), node, idx }));
-
-        edges.forEach(e => {
-          const na = nodes[e.a], nb = nodes[e.b];
-          const pa = projectedNodes[e.a], pb = projectedNodes[e.b], pc = project(e.ctrl.x, e.ctrl.y, e.ctrl.z);
-          const match = activeFilter === 'all' || na.group === activeFilter || nb.group === activeFilter;
+        edgeList.forEach(e => {
+          const na = nodeList[e.a], nb = nodeList[e.b];
+          const pa = proj[e.a], pb = proj[e.b], pc = project(e.ctrl.x, e.ctrl.y, e.ctrl.z);
           ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.quadraticCurveTo(pc.x, pc.y, pb.x, pb.y);
-          if (e.energy > 0.04 && match) {
-            const col = COLORS[na.group] || COLORS.speckit;
+          if (e.energy > 0.05) {
+            const col = COLORS[na.group] || COLORS.core;
             ctx.strokeStyle = col;
-            ctx.globalAlpha = Math.min(0.85, 0.14 + e.energy * 0.72);
-            ctx.lineWidth = e.isBridge ? 1.6 : 1.15;
+            ctx.globalAlpha = Math.min(0.9, (0.18 + e.energy * 0.72)) * dimFactor;
+            ctx.lineWidth = (e.kind === 'import' || e.isBridge) ? 1.65 : 1.1;
             ctx.shadowColor = col; ctx.shadowBlur = 10 * e.energy;
           } else {
-            ctx.strokeStyle = COLORS.idleEdge;
-            ctx.globalAlpha = match ? 1 : 0.2;
-            ctx.lineWidth = e.isBridge ? 0.9 : 0.65;
+            ctx.strokeStyle = (isRepoLayer && e.kind === 'import') ? COLORS.importEdge : COLORS.idleEdge;
+            ctx.globalAlpha = dimFactor;
+            ctx.lineWidth = (isRepoLayer && e.kind === 'import') ? 1.1 : 0.7;
             ctx.shadowBlur = 0;
           }
           ctx.stroke();
-          e.energy *= 0.965;
+          e.energy *= (isRepoLayer && e.kind === 'import') ? 0.975 : 0.965;
         });
         ctx.globalAlpha = 1; ctx.shadowBlur = 0;
 
         ctx.font = 'bold 12px ui-monospace, monospace';
-        for (let i = pulses.length - 1; i >= 0; i--) {
-          const pl = pulses[i], e = edges[pl.edgeIdx], na = nodes[e.a], nb = nodes[e.b];
+        for (let i = pulseList.length - 1; i >= 0; i--) {
+          const pl = pulseList[i], e = edgeList[pl.edgeIdx];
+          if (!e) { pulseList.splice(i, 1); continue; }
+          const na = nodeList[e.a], nb = nodeList[e.b];
           pl.t += pl.dir * pl.speed;
           if (pl.t < 0 || pl.t > 1) {
-            const endN = nodes[pl.dir > 0 ? e.b : e.a];
+            const endN = nodeList[pl.dir > 0 ? e.b : e.a];
             endN.energy = 1; endN.binary = pl.bits;
-            pulses.splice(i, 1);
+            pulseList.splice(i, 1);
             continue;
           }
-          if (activeFilter !== 'all' && pl.group !== activeFilter) continue;
           const col = COLORS[pl.group] || COLORS.speckit;
           const hp = project(...Object.values(bez3(na, e.ctrl, nb, pl.t)));
           ctx.save();
@@ -691,52 +806,105 @@
               const bt = pl.t - pl.dir * (b * 0.065);
               if (bt < 0 || bt > 1) continue;
               const bp = project(...Object.values(bez3(na, e.ctrl, nb, bt)));
-              ctx.globalAlpha = Math.max(0.15, 1 - b / 5);
+              ctx.globalAlpha = Math.max(0.15, 1 - b / 5) * dimFactor;
               ctx.fillText(pl.bits[b % pl.bits.length], bp.x + 4, bp.y - 3);
             }
           }
           ctx.restore();
         }
 
-        [...projectedNodes].sort((a, b) => b.z - a.z).forEach(it => {
+        [...proj].sort((a, b) => b.z - a.z).forEach(it => {
           const n = it.node;
-          const match = activeFilter === 'all' || n.group === activeFilter;
           const isSel = selectedNode && selectedNode.id === n.id;
           const isHov = hoveredNode && hoveredNode.id === n.id;
-          const col = COLORS[n.group] || COLORS.speckit;
+          const col = COLORS[n.group] || COLORS.core;
           const r = n.radius * (isSel ? 1.5 : isHov ? 1.3 : 1) * Math.max(0.65, it.scale / 340);
 
           ctx.save();
-          ctx.globalAlpha = (match ? 1 : 0.18) * Math.max(0.3, Math.min(1, 1 - (it.z + 1.2) * 0.28));
-          if ((n.energy > 0.12 || isSel || isHov) && match) {
-            ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = isSel ? 18 : 12 * n.energy;
+          ctx.globalAlpha = dimFactor * Math.max(0.32, Math.min(1, 1 - (it.z + 1.2) * 0.25));
+          if (n.energy > 0.14 || isSel || isHov || n.isRoot) {
+            ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = isSel ? 18 : 11 * Math.max(0.4, n.energy);
           } else {
             ctx.fillStyle = COLORS.idleNode;
           }
           ctx.beginPath(); ctx.arc(it.x, it.y, r, 0, Math.PI * 2); ctx.fill();
 
-          if ((n.isAnchor || isSel) && match) {
+          if (n.isAnchor || n.isRoot || n.isDir || isSel) {
             ctx.strokeStyle = col; ctx.lineWidth = isSel ? 1.5 : 0.8;
             ctx.beginPath(); ctx.arc(it.x, it.y, r + 4, 0, Math.PI * 2); ctx.stroke();
           }
-          if (match && (isSel || isHov || (n.isAnchor && n.energy > 0.45))) {
+          if (isSel || isHov || n.isRoot || (n.isDir && viewMode === 'repo') || ((n.isAnchor || n.isFile) && n.energy > 0.45)) {
             ctx.shadowBlur = 0; ctx.fillStyle = col; ctx.font = '12px ui-sans-serif, sans-serif';
-            ctx.fillText(n.label, it.x + r + 8, it.y + 4);
+            ctx.fillText(n.label, it.x + r + 7, it.y + 4);
           }
           ctx.restore();
-          n.energy = Math.max(n.isAnchor ? 0.18 : 0.04, n.energy * 0.96);
+          n.energy = Math.max(n.isAnchor || n.isRoot ? 0.2 : 0.06, n.energy * 0.965);
         });
+
+        return proj;
       }
 
-      // Pointer & UI events
-      const hitTest = (mx, my) => projectedNodes.find(it => Math.hypot(it.x - mx, it.y - my) < 16)?.node || null;
+      function draw() {
+        requestAnimationFrame(draw);
+        if (!width || !height) return;
+        if (autoRotate && !isDragging) targetRotY += 0.0022;
+        rotY += (targetRotY - rotY) * 0.1;
+        rotX += (targetRotX - rotX) * 0.1;
+        zoom += (targetZoom - zoom) * 0.12;
+
+        ctx.clearRect(0, 0, width, height);
+
+        if (showAxes) {
+          ctx.lineWidth = 0.75; ctx.strokeStyle = COLORS.grid;
+          for (let i = -6; i <= 6; i++) {
+            const v = (i / 6) * 1.3;
+            let p1 = project(v, -0.82, -1.3), p2 = project(v, -0.82, 1.3);
+            ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+            p1 = project(-1.3, -0.82, v); p2 = project(1.3, -0.82, v);
+            ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+          }
+          ctx.font = '12px ui-monospace, monospace';
+          [
+            { a: [-1.4, 0, 0], b: [1.4, 0, 0], lbl: '+X (Hoành)' },
+            { a: [0, -1.05, 0], b: [0, 1.18, 0], lbl: '+Y (Tung)' },
+            { a: [0, 0, -1.4], b: [0, 0, 1.4], lbl: '+Z (Cao)' }
+          ].forEach(ax => {
+            const p0 = project(...ax.a), p1 = project(...ax.b);
+            ctx.strokeStyle = COLORS.axis; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+            ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = 'rgba(148,163,184,0.72)';
+            ctx.fillText(ax.lbl, p1.x + 6, p1.y + 4);
+          });
+        }
+
+        activeProjected = [];
+        if (viewMode === 'brain') {
+          activeProjected = renderGraphLayer(brainNodes, brainEdges, brainPulses, 1, false);
+        } else if (viewMode === 'repo') {
+          activeProjected = renderGraphLayer(repoNodes, repoEdges, repoPulses, 1, true);
+        } else {
+          const p1 = renderGraphLayer(brainNodes, brainEdges, brainPulses, 0.45, false);
+          const p2 = renderGraphLayer(repoNodes, repoEdges, repoPulses, 1, true);
+          activeProjected = [...p2, ...p1];
+        }
+      }
+
+      // --- Controls ---
+      function setViewMode(mode) {
+        viewMode = mode;
+        document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === mode));
+        updateLegend();
+      }
+
+      const hitTest = (mx, my) => activeProjected.find(it => Math.hypot(it.x - mx, it.y - my) < 16)?.node || null;
       function selectNode(n) {
         selectedNode = n;
         document.getElementById('inspTitle').textContent = n.label;
-        document.getElementById('inspGroup').textContent = n.group.toUpperCase();
-        document.getElementById('inspDesc').textContent = n.desc;
+        document.getElementById('inspGroup').textContent = (n.layer || n.group || 'NODE').toUpperCase();
+        document.getElementById('inspDesc').textContent = n.desc || n.relPath || '';
         document.getElementById('inspCoord').textContent = `XYZ: (${n.x.toFixed(2)}, ${n.y.toFixed(2)}, ${n.z.toFixed(2)})`;
-        document.getElementById('inspBin').textContent = n.binary;
+        document.getElementById('inspBin').textContent = n.binary || '01001101';
         n.energy = 1;
       }
 
@@ -759,10 +927,15 @@
         if (!dragMoved) {
           const r = canvas.getBoundingClientRect();
           const hit = hitTest(e.clientX - r.left, e.clientY - r.top);
-          if (hit) selectNode(hit);
+          if (hit) {
+            selectNode(hit);
+            if (hit.isFile || hit.isDir || hit.isRoot) fireRepoFlowFromNode(hit.id, '01010010');
+          }
         }
       });
-      canvas.addEventListener('wheel', e => { e.preventDefault(); targetZoom = Math.max(0.55, Math.min(2.1, targetZoom - e.deltaY * 0.001)); }, { passive: false });
+      canvas.addEventListener('wheel', e => { e.preventDefault(); targetZoom = Math.max(0.45, Math.min(2.2, targetZoom - e.deltaY * 0.001)); }, { passive: false });
+
+      document.querySelectorAll('.view-btn').forEach(btn => btn.addEventListener('click', () => setViewMode(btn.dataset.view)));
 
       document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
         document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -771,11 +944,32 @@
         document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
       }));
 
-      document.querySelectorAll('.filter-btn').forEach(btn => btn.addEventListener('click', () => {
-        activeFilter = btn.dataset.filter;
-        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-      }));
+      document.getElementById('addRepoBtn').addEventListener('click', async () => {
+        const input = document.getElementById('repoPathInput');
+        const status = document.getElementById('repoAddStatus');
+        const p = input.value.trim();
+        if (!p) return;
+        status.textContent = 'Đang quét cấu trúc repo...';
+        try {
+          const res = await fetch('/repos/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: p })
+          });
+          const data = await res.json();
+          if (!data.ok) throw new Error(data.error);
+          status.textContent = `Đã thêm! Tổng ${data.repos.length} repo trên trục tọa độ.`;
+          input.value = '';
+          setViewMode('repo');
+        } catch (err) {
+          status.textContent = `Lỗi: ${err.message}`;
+        }
+      });
+
+      document.getElementById('traceFlowBtn').addEventListener('click', () => {
+        if (viewMode === 'brain') setViewMode('repo');
+        traceFullRepoFlow();
+      });
 
       document.querySelectorAll('.cam-btn').forEach(btn => btn.addEventListener('click', () => {
         autoRotate = false; document.getElementById('autoRotateBtn').textContent = 'Tự xoay: Tắt';
@@ -811,9 +1005,10 @@
 
       window.addEventListener('resize', resize);
       resize();
+      updateLegend();
       renderJobsPanel();
       renderLocalPanel();
-      selectNode(nodes[findIdx('hr_bus')]);
+      selectNode(brainNodes[findBrainIdx('hr_bus')]);
       requestAnimationFrame(draw);
     })();
   </script>

@@ -6,9 +6,6 @@ import { normalizeEvent } from './normalizer.mjs';
 
 const WS_GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
 
-/**
- * Encode a UTF-8 string into an unmasked RFC 6455 WebSocket text frame.
- */
 export function encodeWsFrame(text, opcode = 0x1) {
   const payload = Buffer.from(text, 'utf8');
   const len = payload.length;
@@ -32,9 +29,6 @@ export function encodeWsFrame(text, opcode = 0x1) {
   return Buffer.concat([header, payload]);
 }
 
-/**
- * Decode as many complete RFC 6455 frames as possible from a Buffer.
- */
 function parseWsFrames(buffer) {
   const frames = [];
   let offset = 0;
@@ -78,21 +72,14 @@ function parseWsFrames(buffer) {
   return { frames, remaining: buffer.subarray(offset) };
 }
 
-/**
- * Create the Agent Harness HTTP + WebSocket Server (zero external dependencies).
- */
-export function createHarnessServer({ publicDir, historyLimit = 30 } = {}) {
-  const clients = new Set(); // { socket, role }
+export function createHarnessServer({ publicDir, historyLimit = 40, getState } = {}) {
+  const clients = new Set();
   const history = [];
+  const activeJobs = new Map(); // source -> latest event
   let totalEvents = 0;
 
-  function broadcastEvent(rawEvent) {
-    const event = normalizeEvent(rawEvent);
-    totalEvents++;
-    history.push(event);
-    if (history.length > historyLimit) history.shift();
-
-    const frame = encodeWsFrame(JSON.stringify({ type: 'pulse', event }));
+  function broadcastFrame(obj) {
+    const frame = encodeWsFrame(JSON.stringify(obj));
     for (const client of clients) {
       if (client.socket.writable && client.role !== 'producer') {
         try {
@@ -102,7 +89,21 @@ export function createHarnessServer({ publicDir, historyLimit = 30 } = {}) {
         }
       }
     }
+  }
+
+  function broadcastEvent(rawEvent) {
+    const event = normalizeEvent(rawEvent);
+    totalEvents++;
+    history.push(event);
+    if (history.length > historyLimit) history.shift();
+    activeJobs.set(event.source, event);
+
+    broadcastFrame({ type: 'pulse', event, activeJobs: Object.fromEntries(activeJobs) });
     return event;
+  }
+
+  function broadcastState(state) {
+    broadcastFrame({ type: 'state', state });
   }
 
   function setCors(res) {
@@ -127,7 +128,8 @@ export function createHarnessServer({ publicDir, historyLimit = 30 } = {}) {
         ok: true,
         clients: clients.size,
         totalEvents,
-        recentCount: history.length
+        recentCount: history.length,
+        state: getState ? getState() : null
       }));
       return;
     }
@@ -180,11 +182,7 @@ export function createHarnessServer({ publicDir, historyLimit = 30 } = {}) {
       return;
     }
 
-    const accept = crypto
-      .createHash('sha1')
-      .update(key + WS_GUID)
-      .digest('base64');
-
+    const accept = crypto.createHash('sha1').update(key + WS_GUID).digest('base64');
     socket.write(
       'HTTP/1.1 101 Switching Protocols\r\n' +
       'Upgrade: websocket\r\n' +
@@ -196,19 +194,19 @@ export function createHarnessServer({ publicDir, historyLimit = 30 } = {}) {
     const client = { socket, role };
     clients.add(client);
 
-    // Send hello + recent event replay to viewers
     if (role !== 'producer') {
       const hello = JSON.stringify({
         type: 'hello',
         server: 'neural-harness-3d',
         totalEvents,
-        history
+        history,
+        activeJobs: Object.fromEntries(activeJobs),
+        state: getState ? getState() : null
       });
       socket.write(encodeWsFrame(hello));
     }
 
     let recvBuf = Buffer.alloc(0);
-
     socket.on('data', chunk => {
       recvBuf = Buffer.concat([recvBuf, chunk]);
       const { frames, remaining } = parseWsFrames(recvBuf);
@@ -216,27 +214,22 @@ export function createHarnessServer({ publicDir, historyLimit = 30 } = {}) {
 
       for (const frame of frames) {
         if (frame.opcode === 0x8) {
-          // Close
           try { socket.write(encodeWsFrame('', 0x8)); } catch {}
           socket.end();
           clients.delete(client);
           return;
         }
         if (frame.opcode === 0x9) {
-          // Ping -> Pong
           try { socket.write(encodeWsFrame(frame.payload.toString('utf8'), 0xA)); } catch {}
           continue;
         }
         if (frame.opcode === 0x1) {
-          // Text frame: allow producers or viewers to emit live events
           try {
             const msg = JSON.parse(frame.payload.toString('utf8'));
             if (msg && (msg.source || msg.type === 'emit')) {
               broadcastEvent(msg.event || msg);
             }
-          } catch {
-            // Ignore malformed JSON frames
-          }
+          } catch {}
         }
       }
     });
@@ -249,6 +242,7 @@ export function createHarnessServer({ publicDir, historyLimit = 30 } = {}) {
   return {
     server,
     broadcastEvent,
+    broadcastState,
     getStats: () => ({ clients: clients.size, totalEvents })
   };
 }

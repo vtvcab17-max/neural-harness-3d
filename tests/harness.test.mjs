@@ -27,6 +27,15 @@ test('normalizeEvent maps Claude, ChatGPT, and Spec-Kit to valid 3D pathways', (
   const sk = normalizeEvent({ source: 'speckit', eventType: 'task', summary: 'Update tasks.md' });
   assert.equal(sk.fromNode, 'sk_tasks');
   assert.equal(sk.toNode, 'hr_bus');
+
+  const ag = normalizeEvent({ source: 'antigravity', eventType: 'tool', summary: 'Run subagent' });
+  assert.equal(ag.fromNode, 'ag_think');
+  assert.equal(ag.toNode, 'ag_tools');
+  assert.equal(ag.actionLabel, 'Gọi công cụ');
+
+  const lc = normalizeEvent({ source: 'local', eventType: 'model', summary: 'Ollama qwen2.5' });
+  assert.equal(lc.fromNode, 'hr_bus');
+  assert.equal(lc.toNode, 'lc_ollama');
 });
 
 test('HTTP /ingest broadcasts live binary pulse to WebSocket viewer', async () => {

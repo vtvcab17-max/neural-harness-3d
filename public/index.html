@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Neural Harness 3D — Live WebSocket Brain</title>
+  <title>Neural Harness 3D — Claude · ChatGPT · Antigravity · Local LLM</title>
   <style>
     :root {
       --bg: #080a0e;
@@ -14,6 +14,8 @@
       --muted: #8b949e;
       --claude: #f5c26b;
       --chatgpt: #5eead4;
+      --antigravity: #60a5fa;
+      --local: #4ade80;
       --speckit: #f8fafc;
       --harness: #a5b4fc;
       --ok: #34d399;
@@ -30,27 +32,27 @@
     .app { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
     header {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--card);
+      gap: 8px; padding: 9px 14px; border-bottom: 1px solid var(--border); background: var(--card);
     }
     .brand { display: flex; align-items: center; gap: 10px; }
     .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 10px var(--warn); }
     .dot.live { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
     .title { font-weight: 600; letter-spacing: 0.04em; font-size: 13px; }
-    .sub { color: var(--muted); font-size: 12px; }
-    .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .sub { color: var(--muted); font-size: 11px; }
+    .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
     button {
       background: transparent; color: var(--muted); border: 1px solid var(--border);
-      border-radius: 6px; padding: 5px 10px; font-size: 12px; cursor: pointer;
+      border-radius: 6px; padding: 4px 9px; font-size: 12px; cursor: pointer;
       transition: all 0.15s ease;
     }
     button:hover { color: var(--fg); border-color: #3b4659; }
     button.active { background: var(--content); color: var(--fg); border-color: #58657a; font-weight: 500; }
     .badge {
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px; padding: 3px 8px; border-radius: 999px;
+      font-size: 11px; padding: 2px 7px; border-radius: 999px;
       border: 1px solid var(--border); color: var(--muted);
     }
-    .badge.live { color: var(--ok); border-color: rgba(52, 211, 153, 0.4); }
+    .badge.live { color: var(--ok); border-color: rgba(52, 211, 153, 0.45); }
     .main { flex: 1; display: flex; min-height: 0; position: relative; }
     #viewport { flex: 1; position: relative; overflow: hidden; cursor: grab; }
     #viewport:active { cursor: grabbing; }
@@ -58,45 +60,62 @@
     .hud-tl {
       position: absolute; top: 12px; left: 12px; pointer-events: none;
       display: flex; flex-direction: column; gap: 6px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
     }
     .hud-box {
-      background: rgba(14, 17, 23, 0.85); border: 1px solid var(--border);
+      background: rgba(14, 17, 23, 0.86); border: 1px solid var(--border);
       border-radius: 8px; padding: 8px 10px; backdrop-filter: blur(6px);
     }
-    .legend-item { display: flex; align-items: center; gap: 8px; color: var(--muted); line-height: 1.6; }
-    .swatch { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .legend-item { display: flex; align-items: center; gap: 7px; color: var(--muted); line-height: 1.65; }
+    .swatch { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
     .hud-bl {
       position: absolute; bottom: 12px; left: 12px;
       display: flex; flex-wrap: wrap; gap: 6px; z-index: 5;
     }
     .bar {
-      display: flex; align-items: center; gap: 6px;
+      display: flex; align-items: center; gap: 5px;
       background: rgba(14, 17, 23, 0.9); border: 1px solid var(--border);
       border-radius: 8px; padding: 5px 8px; backdrop-filter: blur(6px);
     }
     aside {
-      width: 340px; max-width: 100%; border-left: 1px solid var(--border);
+      width: 375px; max-width: 100%; border-left: 1px solid var(--border);
       background: var(--card); display: flex; flex-direction: column;
     }
-    .panel-sec { padding: 12px; border-bottom: 1px solid var(--border); }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr 1fr; border-bottom: 1px solid var(--border); }
+    .tab-btn {
+      border: none; border-radius: 0; padding: 9px 6px; font-size: 12px;
+      border-bottom: 2px solid transparent; color: var(--muted);
+    }
+    .tab-btn.active { background: var(--content); color: var(--fg); border-bottom-color: var(--antigravity); }
+    .tab-pane { flex: 1; overflow-y: auto; padding: 10px; display: none; flex-direction: column; gap: 8px; }
+    .tab-pane.active { display: flex; }
+    .panel-sec { padding: 10px 12px; border-bottom: 1px solid var(--border); }
     .sec-label {
       font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;
-      color: var(--muted); font-weight: 600; margin-bottom: 8px;
+      color: var(--muted); font-weight: 600; margin-bottom: 7px;
       display: flex; justify-content: space-between; align-items: center;
     }
-    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-    #feed { flex: 1; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
-    .feed-item {
-      padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border);
-      background: rgba(22, 27, 36, 0.6); font-size: 12px;
+    .card-item {
+      padding: 8px 10px; border-radius: 7px; border: 1px solid var(--border);
+      background: rgba(22, 27, 36, 0.55); font-size: 12px;
     }
-    .feed-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-    .feed-msg { color: var(--muted); line-height: 1.4; }
-    @media (max-width: 820px) {
-      aside { display: none; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .card-msg { color: var(--muted); line-height: 1.45; }
+    .status-pill {
+      font-family: ui-monospace, monospace; font-size: 10px; padding: 1px 6px;
+      border-radius: 4px; border: 1px solid var(--border); color: var(--muted);
     }
+    .status-pill.run { color: var(--ok); border-color: rgba(52,211,153,0.45); }
+    .status-pill.done { color: var(--antigravity); border-color: rgba(96,165,250,0.45); }
+    .task-row {
+      display: flex; align-items: flex-start; gap: 7px; padding: 6px 8px;
+      border-radius: 6px; border: 1px solid var(--border); background: rgba(22,27,36,0.35);
+      font-size: 12px; color: var(--muted); line-height: 1.35;
+    }
+    .task-row.done { opacity: 0.65; }
+    @media (max-width: 860px) { aside { display: none; } }
   </style>
 </head>
 <body>
@@ -105,8 +124,8 @@
       <div class="brand">
         <div id="wsDot" class="dot"></div>
         <div>
-          <div class="title">NEURAL HARNESS 3D — ZERO-API LIVE</div>
-          <div class="sub">Claude Hooks · Codex/Claude JSONL · Browser DOM · Spec-Kit Watcher</div>
+          <div class="title">NEURAL HARNESS 3D — MULTI-AI LIVE BRAIN</div>
+          <div class="sub">Claude · ChatGPT · Antigravity · Local LLM (Ollama/LM Studio) · Spec-Kit</div>
         </div>
       </div>
       <div class="btn-row">
@@ -115,8 +134,9 @@
         <button data-filter="all" class="filter-btn active">Tất cả</button>
         <button data-filter="claude" class="filter-btn">Claude</button>
         <button data-filter="chatgpt" class="filter-btn">ChatGPT</button>
+        <button data-filter="antigravity" class="filter-btn">Antigravity</button>
+        <button data-filter="local" class="filter-btn">Local AI</button>
         <button data-filter="speckit" class="filter-btn">Spec-Kit</button>
-        <button data-filter="harness" class="filter-btn">Harness</button>
       </div>
     </header>
 
@@ -126,10 +146,12 @@
 
         <div class="hud-tl">
           <div class="hud-box">
-            <div class="legend-item"><span class="swatch" style="background:var(--claude);box-shadow:0 0 8px var(--claude)"></span>-X Left: Claude Cortex</div>
-            <div class="legend-item"><span class="swatch" style="background:var(--chatgpt);box-shadow:0 0 8px var(--chatgpt)"></span>+X Right: ChatGPT Cortex</div>
-            <div class="legend-item"><span class="swatch" style="background:var(--speckit);box-shadow:0 0 8px var(--speckit)"></span>+Z Core: Spec-Kit Memory</div>
-            <div class="legend-item"><span class="swatch" style="background:var(--harness);box-shadow:0 0 8px var(--harness)"></span>Y/0 Bus: Agent Harness</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--claude);box-shadow:0 0 7px var(--claude)"></span>-X Trái: Claude Cortex</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--chatgpt);box-shadow:0 0 7px var(--chatgpt)"></span>+X Phải: ChatGPT Cortex</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--antigravity);box-shadow:0 0 7px var(--antigravity)"></span>+Y Đỉnh: Antigravity Orchestrator</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--local);box-shadow:0 0 7px var(--local)"></span>-Y/-Z Tiểu não: Local LLM (Ollama/LM Studio)</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--speckit);box-shadow:0 0 7px var(--speckit)"></span>+Z Trước: Spec-Kit Memory</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--harness);box-shadow:0 0 7px var(--harness)"></span>0,0,0 Lõi: Agent Harness Bus</div>
           </div>
           <div class="hud-box" style="color:var(--muted)">X(Hoành) · Y(Tung) · Z(Cao) | Drag xoay · Scroll zoom</div>
         </div>
@@ -150,23 +172,14 @@
       </div>
 
       <aside>
-        <div class="panel-sec">
-          <div class="sec-label"><span>Bắn xung thử qua WebSocket</span><span class="mono">WS /ws</span></div>
-          <div class="grid-2">
-            <button class="test-btn" data-src="claude" data-type="think">Claude Think</button>
-            <button class="test-btn" data-src="chatgpt" data-type="think">ChatGPT Reason</button>
-            <button class="test-btn" data-src="speckit" data-type="task">Spec-Kit Task</button>
-            <button class="test-btn" data-src="harness" data-type="verify">Harness Verify</button>
-          </div>
-        </div>
-
+        <!-- Node Inspector -->
         <div class="panel-sec" style="background:rgba(22,27,36,0.35)">
-          <div class="sec-label">
+          <div class="sec-label" style="margin-bottom:4px">
             <span id="inspTitle" style="color:var(--fg)">Harness: Neural Bus</span>
             <span id="inspGroup" class="badge">HARNESS</span>
           </div>
-          <div id="inspDesc" style="color:var(--muted);line-height:1.45;margin-bottom:8px">
-            Bấm vào bất kỳ nút thần kinh nào trên não 3D để xem tọa độ XYZ và chuỗi nhị phân đang truyền.
+          <div id="inspDesc" style="color:var(--muted);line-height:1.4;margin-bottom:6px;font-size:12px">
+            Bấm vào bất kỳ nút nào trên não 3D để xem tọa độ (X, Y, Z) và vai trò xử lý.
           </div>
           <div class="mono" style="display:flex;justify-content:space-between;color:var(--muted);font-size:11px">
             <span id="inspCoord">XYZ: (0.00, 0.10, 0.05)</span>
@@ -174,13 +187,44 @@
           </div>
         </div>
 
-        <div class="panel-sec" style="padding:8px 12px">
-          <div class="sec-label" style="margin:0">
-            <span>Luồng xung điện trực tiếp</span>
-            <span id="pulseCount" class="mono">0 pulses</span>
-          </div>
+        <!-- Tabs -->
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="jobs">Công việc</button>
+          <button class="tab-btn" data-tab="feed">Suy nghĩ (<span id="pulseCount">0</span>)</button>
+          <button class="tab-btn" data-tab="local">Local & Kênh</button>
         </div>
-        <div id="feed"></div>
+
+        <!-- TAB 1: Clear Jobs & Spec-Kit Tasks -->
+        <div id="tab-jobs" class="tab-pane active">
+          <div class="sec-label"><span>Trạng thái công việc từng AI</span><span class="mono">REALTIME</span></div>
+          <div id="agentJobsList" style="display:flex;flex-direction:column;gap:6px"></div>
+
+          <div class="sec-label" style="margin-top:8px"><span>Danh sách tác vụ Spec-Kit (tasks.md)</span></div>
+          <div id="specTasksList" style="display:flex;flex-direction:column;gap:5px"></div>
+        </div>
+
+        <!-- TAB 2: Live Thought & Impulse Stream -->
+        <div id="tab-feed" class="tab-pane">
+          <div class="sec-label"><span>Bắn xung kiểm tra WebSocket</span></div>
+          <div class="grid-3" style="margin-bottom:6px">
+            <button class="test-btn" data-src="claude" data-type="think">Claude</button>
+            <button class="test-btn" data-src="chatgpt" data-type="think">ChatGPT</button>
+            <button class="test-btn" data-src="antigravity" data-type="tool">Antigravity</button>
+            <button class="test-btn" data-src="local" data-type="think">Local LLM</button>
+            <button class="test-btn" data-src="speckit" data-type="task">Spec-Kit</button>
+            <button class="test-btn" data-src="harness" data-type="verify">Harness</button>
+          </div>
+          <div id="feed" style="display:flex;flex-direction:column;gap:7px"></div>
+        </div>
+
+        <!-- TAB 3: Local Models (Ollama/LM Studio) & Connected Channels -->
+        <div id="tab-local" class="tab-pane">
+          <div class="sec-label"><span>Mô hình Local đang phát hiện (Zero-API)</span></div>
+          <div id="localModelsList" style="display:flex;flex-direction:column;gap:6px"></div>
+
+          <div class="sec-label" style="margin-top:10px"><span>Tình trạng các kênh kết nối cục bộ</span></div>
+          <div id="channelsList" style="display:flex;flex-direction:column;gap:6px"></div>
+        </div>
       </aside>
     </div>
   </div>
@@ -198,6 +242,8 @@
       const COLORS = {
         claude: '#f5c26b',
         chatgpt: '#5eead4',
+        antigravity: '#60a5fa',
+        local: '#4ade80',
         speckit: '#f8fafc',
         harness: '#a5b4fc',
         idleEdge: 'rgba(148, 163, 184, 0.10)',
@@ -205,6 +251,13 @@
         axis: 'rgba(226, 232, 240, 0.34)',
         grid: 'rgba(148, 163, 184, 0.07)'
       };
+
+      const AGENT_META = [
+        { key: 'claude',      label: 'Claude Cortex',            hint: 'Chờ Claude Code Hook / ~/.claude/projects hoặc claude.ai' },
+        { key: 'chatgpt',     label: 'ChatGPT Cortex',           hint: 'Chờ Codex CLI (~/.codex/sessions) hoặc chatgpt.com' },
+        { key: 'antigravity', label: 'Antigravity Orchestrator', hint: 'Chờ log cục bộ ~/.gemini/jetski/brain/**/transcript.jsonl' },
+        { key: 'local',       label: 'Local LLM (Ollama / LM)',  hint: 'Chờ Ollama (11434) hoặc LM Studio (1234) trên máy' }
+      ];
 
       let width = 0, height = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
       let rotY = 0.55, rotX = 0.26, targetRotY = rotY, targetRotX = rotX;
@@ -215,8 +268,9 @@
       let demoMode = false;
       let totalPulses = 0;
       let selectedNode = null, hoveredNode = null;
+      let activeJobs = {};
+      let serverState = { specTasks: [], localModels: [], channels: {} };
 
-      // Deterministic PRNG
       let seed = 42;
       const rand = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
 
@@ -225,38 +279,58 @@
       const pulses = [];
 
       const anchors = [
-        { id: 'sk_const', label: 'Spec-Kit: Constitution', group: 'speckit', x: 0.0, y: 0.42, z: 0.88, desc: 'Nguyên tắc cốt lõi (.specify/memory/constitution.md).' },
-        { id: 'sk_spec',  label: 'Spec-Kit: /specify',     group: 'speckit', x: -0.14, y: 0.62, z: 0.72, desc: 'Đặc tả yêu cầu (spec.md).' },
-        { id: 'sk_plan',  label: 'Spec-Kit: /plan',        group: 'speckit', x: 0.14, y: 0.62, z: 0.72, desc: 'Kế hoạch kỹ thuật (plan.md).' },
-        { id: 'sk_tasks', label: 'Spec-Kit: /tasks',       group: 'speckit', x: 0.0, y: 0.75, z: 0.35, desc: 'Danh sách tác vụ (tasks.md).' },
-        { id: 'hr_bus',   label: 'Harness: Neural Bus',    group: 'harness', x: 0.0, y: 0.10, z: 0.05, desc: 'WebSocket Event Bus kết nối mọi nguồn zero-API.' },
-        { id: 'hr_hooks', label: 'Harness: Local Hooks',   group: 'harness', x: 0.0, y: -0.25, z: -0.10, desc: 'Bắt Claude Code Hooks, JSONL & DOM Observer.' },
-        { id: 'hr_eval',  label: 'Harness: Verifier',      group: 'harness', x: 0.0, y: -0.68, z: -0.22, desc: 'Kiểm định đầu ra & đối chiếu Spec-Kit.' },
-        { id: 'cl_think', label: 'Claude: Thinking',       group: 'claude',  x: -0.68, y: 0.48, z: 0.30, desc: 'Luồng suy nghĩ cục bộ của Claude.' },
-        { id: 'cl_mcp',   label: 'Claude: Tool / MCP',     group: 'claude',  x: -0.82, y: 0.05, z: -0.12, desc: 'Gọi công cụ & MCP qua Claude Code Hooks.' },
-        { id: 'cl_code',  label: 'Claude: Code Cortex',    group: 'claude',  x: -0.58, y: 0.22, z: -0.68, desc: 'Tổng hợp mã nguồn & phản hồi.' },
-        { id: 'gp_reason',label: 'ChatGPT: Reasoning',     group: 'chatgpt', x: 0.68, y: 0.48, z: 0.30, desc: 'Luồng suy luận của ChatGPT / Codex CLI.' },
-        { id: 'gp_tools', label: 'ChatGPT: Tool Call',     group: 'chatgpt', x: 0.82, y: 0.05, z: -0.12, desc: 'Thực thi lệnh & công cụ từ ChatGPT.' },
-        { id: 'gp_eval',  label: 'ChatGPT: Synthesis',     group: 'chatgpt', x: 0.58, y: 0.22, z: -0.68, desc: 'Tổng hợp & đánh giá chéo.' }
+        // Spec-Kit Prefrontal (+Z)
+        { id: 'sk_const', label: 'Spec-Kit: Constitution', group: 'speckit', x: 0.0,   y: 0.36,  z: 0.90, desc: 'Hiến pháp hệ thống (.specify/memory/constitution.md).' },
+        { id: 'sk_spec',  label: 'Spec-Kit: /specify',     group: 'speckit', x: -0.15, y: 0.56,  z: 0.74, desc: 'Đặc tả yêu cầu chức năng (spec.md).' },
+        { id: 'sk_plan',  label: 'Spec-Kit: /plan',        group: 'speckit', x: 0.15,  y: 0.56,  z: 0.74, desc: 'Kế hoạch kiến trúc (plan.md).' },
+        { id: 'sk_tasks', label: 'Spec-Kit: /tasks',       group: 'speckit', x: 0.0,   y: 0.68,  z: 0.38, desc: 'Danh sách công việc nguyên tử (tasks.md).' },
+
+        // Agent Harness Core (0,0,0)
+        { id: 'hr_bus',   label: 'Harness: Neural Bus',    group: 'harness', x: 0.0,   y: 0.08,  z: 0.04, desc: 'Trục trung tâm kết nối mọi AI & mô hình local qua WebSocket.' },
+        { id: 'hr_hooks', label: 'Harness: Local Hooks',   group: 'harness', x: 0.0,   y: -0.24, z: 0.14, desc: 'Thu nhận Hooks, JSONL Watchers, Ollama Probe & DOM Observer.' },
+        { id: 'hr_eval',  label: 'Harness: Verifier',      group: 'harness', x: 0.0,   y: -0.68, z: 0.02, desc: 'Thân não kiểm định kết quả và đối chiếu Spec-Kit.' },
+
+        // Claude Cortex (Left Hemisphere: -X)
+        { id: 'cl_think', label: 'Claude: Thinking',       group: 'claude',  x: -0.70, y: 0.44,  z: 0.30, desc: 'Luồng suy nghĩ (Extended Thinking) của Claude.' },
+        { id: 'cl_mcp',   label: 'Claude: Tool / MCP',     group: 'claude',  x: -0.84, y: 0.04,  z: -0.10, desc: 'Gọi công cụ đọc/sửa file, bash, MCP qua Claude Code Hooks.' },
+        { id: 'cl_code',  label: 'Claude: Synthesis',      group: 'claude',  x: -0.58, y: 0.18,  z: -0.64, desc: 'Tổng hợp mã nguồn & phản hồi của Claude.' },
+
+        // ChatGPT Cortex (Right Hemisphere: +X)
+        { id: 'gp_reason',label: 'ChatGPT: Reasoning',     group: 'chatgpt', x: 0.70,  y: 0.44,  z: 0.30, desc: 'Luồng suy luận của ChatGPT / Codex CLI.' },
+        { id: 'gp_tools', label: 'ChatGPT: Tool Call',     group: 'chatgpt', x: 0.84,  y: 0.04,  z: -0.10, desc: 'Gọi công cụ & thực thi lệnh từ ChatGPT.' },
+        { id: 'gp_eval',  label: 'ChatGPT: Synthesis',     group: 'chatgpt', x: 0.58,  y: 0.18,  z: -0.64, desc: 'Đánh giá chéo & hoàn thiện đầu ra.' },
+
+        // Antigravity Orchestrator Crown (+Y, -Z)
+        { id: 'ag_think', label: 'Antigravity: Planner',   group: 'antigravity', x: 0.0,   y: 0.82, z: -0.18, desc: 'Vùng điều phối cấp cao của Antigravity (lập kế hoạch & phân công).' },
+        { id: 'ag_tools', label: 'Antigravity: Agent Tools', group: 'antigravity', x: -0.22, y: 0.72, z: -0.52, desc: 'Thực thi công cụ tệp, terminal, trình duyệt và GitHub.' },
+        { id: 'ag_sub',   label: 'Antigravity: Subagents', group: 'antigravity', x: 0.22,  y: 0.72, z: -0.52, desc: 'Điều phối subagent chạy song song.' },
+
+        // Local Models Cerebellum (-Y, -Z)
+        { id: 'lc_ollama',label: 'Local: Ollama / LM Studio', group: 'local', x: 0.0,   y: -0.44, z: -0.66, desc: 'Tiểu não suy luận cục bộ (Ollama 11434 / LM Studio 1234 — 0 API).' },
+        { id: 'lc_infer', label: 'Local: Token Stream',       group: 'local', x: -0.30, y: -0.52, z: -0.78, desc: 'Sinh token nội bộ trên GPU/CPU máy tính của bạn.' },
+        { id: 'lc_embed', label: 'Local: RAG / Embed',        group: 'local', x: 0.30,  y: -0.52, z: -0.78, desc: 'Tìm kiếm ngữ cảnh cục bộ & nhúng vector offline.' }
       ];
 
       anchors.forEach(a => nodes.push({ ...a, isAnchor: true, radius: 4.5, energy: 0.3, binary: '01001101' }));
 
-      for (let i = 0; i < 66; i++) {
+      for (let i = 0; i < 72; i++) {
         const side = i % 2 === 0 ? -1 : 1;
         const theta = rand() * Math.PI * 2;
         const phi = Math.acos(2 * rand() - 1);
         let x = side * (0.18 + Math.abs(Math.sin(phi) * Math.cos(theta)) * 0.74);
-        let y = Math.cos(phi) * 0.66 + 0.14;
+        let y = Math.cos(phi) * 0.68 + 0.14;
         let z = Math.sin(phi) * Math.sin(theta) * 0.94;
-        if (y < -0.15) { x *= 0.82; z *= 0.88; }
+        if (y < -0.15) { x *= 0.80; z *= 0.88; }
+
         let group = side < 0 ? 'claude' : 'chatgpt';
-        if (Math.abs(x) < 0.26 && z > 0.25 && y > 0.15) group = 'speckit';
-        else if (Math.abs(x) < 0.24 && y <= 0.15) group = 'harness';
+        if (y > 0.52 && z < 0.05 && Math.abs(x) < 0.45) group = 'antigravity';
+        else if (y < -0.25 && z < -0.35 && Math.abs(x) < 0.52) group = 'local';
+        else if (Math.abs(x) < 0.26 && z > 0.25 && y > 0.15) group = 'speckit';
+        else if (Math.abs(x) < 0.24 && y <= 0.15 && z >= -0.35) group = 'harness';
 
         nodes.push({
           id: `n_${i}`, label: `${group.toUpperCase()} Synapse #${i + 1}`, group,
-          x, y, z, isAnchor: false, radius: 2.3 + rand(), energy: 0.05, binary: '01101010',
+          x, y, z, isAnchor: false, radius: 2.2 + rand(), energy: 0.05, binary: '01101010',
           desc: `Nút thần kinh ${group.toUpperCase()} tại (${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}).`
         });
       }
@@ -282,11 +356,13 @@
 
       [
         ['sk_const','sk_spec'],['sk_const','sk_plan'],['sk_spec','sk_tasks'],['sk_plan','sk_tasks'],
-        ['sk_tasks','hr_bus'],['sk_spec','cl_think'],['sk_plan','gp_reason'],
-        ['hr_bus','cl_think'],['hr_bus','gp_reason'],['hr_bus','cl_mcp'],['hr_bus','gp_tools'],
-        ['hr_bus','hr_hooks'],['hr_hooks','hr_eval'],['cl_think','cl_mcp'],['cl_mcp','cl_code'],
-        ['cl_code','hr_eval'],['gp_reason','gp_tools'],['gp_tools','gp_eval'],['gp_eval','hr_eval'],
-        ['cl_code','gp_eval'],['cl_code','hr_bus'],['gp_eval','hr_bus']
+        ['sk_tasks','hr_bus'],['sk_tasks','ag_think'],['sk_spec','cl_think'],['sk_plan','gp_reason'],
+        ['hr_bus','cl_think'],['hr_bus','gp_reason'],['hr_bus','ag_think'],['hr_bus','lc_ollama'],
+        ['hr_bus','hr_hooks'],['hr_hooks','hr_eval'],
+        ['cl_think','cl_mcp'],['cl_mcp','cl_code'],['cl_code','hr_bus'],['cl_code','hr_eval'],
+        ['gp_reason','gp_tools'],['gp_tools','gp_eval'],['gp_eval','hr_bus'],['gp_eval','hr_eval'],
+        ['ag_think','ag_tools'],['ag_think','ag_sub'],['ag_tools','ag_sub'],['ag_tools','hr_bus'],['ag_sub','hr_eval'],
+        ['lc_ollama','lc_infer'],['lc_ollama','lc_embed'],['lc_infer','lc_embed'],['lc_infer','hr_bus']
       ].forEach(([u, v]) => addEdge(findIdx(u), findIdx(v), true));
 
       for (let i = 0; i < nodes.length; i++) {
@@ -311,9 +387,104 @@
         nodes[reverse ? e.b : e.a].energy = 1;
       }
 
+      // --- Render Sidebar Panels ---
+      function renderJobsPanel() {
+        const jobsEl = document.getElementById('agentJobsList');
+        jobsEl.innerHTML = AGENT_META.map(a => {
+          const job = activeJobs[a.key];
+          const col = COLORS[a.key];
+          if (!job) {
+            return `
+              <div class="card-item">
+                <div class="card-head">
+                  <span style="display:flex;align-items:center;gap:6px;font-weight:600">
+                    <span class="swatch" style="background:${col};opacity:0.45"></span>${a.label}
+                  </span>
+                  <span class="status-pill">CHỜ TÍN HIỆU</span>
+                </div>
+                <div class="card-msg">${a.hint}</div>
+              </div>
+            `;
+          }
+          const pillCls = job.status === 'DONE' ? 'done' : 'run';
+          const pillTxt = job.status === 'DONE' ? 'HOÀN TẤT' : 'ĐANG CHẠY';
+          return `
+            <div class="card-item" style="border-color:rgba(148,163,184,0.3)">
+              <div class="card-head">
+                <span style="display:flex;align-items:center;gap:6px;font-weight:600">
+                  <span class="swatch" style="background:${col};box-shadow:0 0 8px ${col}"></span>${a.label}
+                </span>
+                <span class="status-pill ${pillCls}">${pillTxt}</span>
+              </div>
+              <div class="card-msg" style="color:var(--fg)"><strong>${job.actionLabel || job.eventType}:</strong> ${job.summary}</div>
+              <div class="mono" style="font-size:10px;color:var(--muted);margin-top:4px;display:flex;justify-content:space-between">
+                <span>Nguồn: ${job.channel}</span>
+                <span>${job.binary.slice(0, 12)}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const specEl = document.getElementById('specTasksList');
+        const tasks = serverState?.specTasks || [];
+        if (!tasks.length) {
+          specEl.innerHTML = `<div class="card-msg" style="font-size:12px">Chưa thấy file specs/*/tasks.md.</div>`;
+        } else {
+          specEl.innerHTML = tasks.map(t => `
+            <div class="task-row ${t.done ? 'done' : ''}">
+              <span class="mono" style="color:${t.done ? 'var(--ok)' : 'var(--warn)'}">${t.done ? '[✓]' : '[ ]'}</span>
+              <span>${t.title}</span>
+            </div>
+          `).join('');
+        }
+      }
+
+      function renderLocalPanel() {
+        const modelsEl = document.getElementById('localModelsList');
+        const models = serverState?.localModels || [];
+        if (!models.length) {
+          modelsEl.innerHTML = `
+            <div class="card-item">
+              <div class="card-msg">Chưa phát hiện Ollama (<code>127.0.0.1:11434</code>) hoặc LM Studio (<code>127.0.0.1:1234</code>) đang mở trên máy. Khi bạn bật Ollama/LM Studio, tiểu não xanh lá sẽ tự động nhận diện.</div>
+            </div>
+          `;
+        } else {
+          modelsEl.innerHTML = models.map(m => `
+            <div class="card-item">
+              <div class="card-head">
+                <span style="display:flex;align-items:center;gap:6px;font-weight:600">
+                  <span class="swatch" style="background:var(--local);box-shadow:0 0 7px var(--local)"></span>${m.name}
+                </span>
+                <span class="status-pill ${m.status === 'RUNNING' ? 'run' : 'done'}">${m.engine} · ${m.status}</span>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        const ch = serverState?.channels || {};
+        const rows = [
+          { name: 'Claude Code JSONL', ok: ch.claude, desc: '~/.claude/projects/**/*.jsonl + Hooks' },
+          { name: 'ChatGPT / Codex CLI', ok: ch.chatgpt, desc: '~/.codex/sessions/**/*.jsonl + Browser DOM' },
+          { name: 'Antigravity Transcripts', ok: ch.antigravity, desc: '~/.gemini/jetski/brain/**/transcript.jsonl' },
+          { name: 'Local LLM (Ollama / LM Studio)', ok: ch.local, desc: '127.0.0.1:11434 & 127.0.0.1:1234' },
+          { name: 'Spec-Kit Workspace', ok: ch.speckit, desc: '.specify/ & specs/**/tasks.md' }
+        ];
+        document.getElementById('channelsList').innerHTML = rows.map(r => `
+          <div class="card-item">
+            <div class="card-head">
+              <span style="font-weight:600">${r.name}</span>
+              <span class="status-pill ${r.ok ? 'run' : ''}">${r.ok ? 'ĐÃ PHÁT HIỆN' : 'CHƯA CHẠY'}</span>
+            </div>
+            <div class="mono" style="font-size:10px;color:var(--muted)">${r.desc}</div>
+          </div>
+        `).join('');
+      }
+
       function handleNeuralEvent(ev) {
         totalPulses++;
-        pulseCountEl.textContent = `${totalPulses} pulses`;
+        pulseCountEl.textContent = totalPulses;
+        activeJobs[ev.source] = ev;
+        renderJobsPanel();
 
         const fromIdx = findIdx(ev.fromNode);
         const toIdx = findIdx(ev.toNode);
@@ -336,7 +507,6 @@
           }
         }
 
-        // Secondary local synaptic ripple
         for (let k = 0; k < 2; k++) {
           const rIdx = Math.floor(Math.random() * edges.length);
           const e = edges[rIdx];
@@ -347,22 +517,22 @@
 
         const col = COLORS[ev.source] || COLORS.speckit;
         const item = document.createElement('div');
-        item.className = 'feed-item';
+        item.className = 'card-item';
         item.innerHTML = `
-          <div class="feed-head mono">
+          <div class="card-head mono">
             <span style="display:flex;align-items:center;gap:6px;font-weight:600">
               <span class="swatch" style="background:${col};box-shadow:0 0 6px ${col}"></span>
               ${ev.tag || ev.source.toUpperCase()}
             </span>
             <span style="color:var(--muted)">${bits.slice(0, 8)}</span>
           </div>
-          <div class="feed-msg">${ev.summary || ''}</div>
+          <div class="card-msg">${ev.summary || ''}</div>
         `;
         feed.prepend(item);
-        while (feed.children.length > 30) feed.removeChild(feed.lastChild);
+        while (feed.children.length > 35) feed.removeChild(feed.lastChild);
       }
 
-      // --- WebSocket Live Connection ---
+      // --- WebSocket Connection ---
       let ws = null;
       function connectWs() {
         const proto = location.protocol === 'https:' ? 'wss' : 'ws';
@@ -377,10 +547,19 @@
         ws.onmessage = msg => {
           try {
             const data = JSON.parse(msg.data);
-            if (data.type === 'hello' && Array.isArray(data.history)) {
-              data.history.slice(-8).forEach(ev => handleNeuralEvent(ev));
+            if (data.type === 'hello') {
+              if (data.activeJobs) activeJobs = data.activeJobs;
+              if (data.state) serverState = data.state;
+              renderJobsPanel();
+              renderLocalPanel();
+              (data.history || []).slice(-8).forEach(ev => handleNeuralEvent(ev));
             } else if (data.type === 'pulse' && data.event) {
+              if (data.activeJobs) activeJobs = data.activeJobs;
               handleNeuralEvent(data.event);
+            } else if (data.type === 'state' && data.state) {
+              serverState = data.state;
+              renderJobsPanel();
+              renderLocalPanel();
             }
           } catch {}
         };
@@ -396,19 +575,16 @@
 
       // Optional Demo Simulator
       const demoPool = [
-        { source: 'claude', fromNode: 'sk_spec', toNode: 'cl_think', tag: 'CLAUDE:THINK', summary: 'Đọc đặc tả spec.md qua local watcher', binary: '0100001101001100' },
-        { source: 'claude', fromNode: 'cl_think', toNode: 'cl_mcp', tag: 'CLAUDE:HOOK', summary: 'PreToolUse bắt lệnh kiểm tra tệp cục bộ', binary: '0101010001001111' },
-        { source: 'chatgpt', fromNode: 'sk_plan', toNode: 'gp_reason', tag: 'CHATGPT:REASON', summary: 'Suy luận chéo kiến trúc từ Codex/Web DOM', binary: '0100011101010000' },
-        { source: 'harness', fromNode: 'hr_hooks', toNode: 'hr_bus', tag: 'HARNESS:SYNC', summary: 'Đồng bộ xung nhị phân giữa hai bán cầu', binary: '0100100001010010' },
-        { source: 'speckit', fromNode: 'sk_plan', toNode: 'sk_tasks', tag: 'SPECKIT:TASK', summary: 'Cập nhật trạng thái tasks.md', binary: '0101001101001011' }
+        { source: 'claude', eventType: 'think', actionLabel: 'Suy luận', fromNode: 'sk_spec', toNode: 'cl_think', tag: 'CLAUDE:THINK', summary: 'Phân tích spec.md & kiến trúc module', binary: '0100001101001100', channel: 'demo' },
+        { source: 'antigravity', eventType: 'tool', actionLabel: 'Gọi công cụ', fromNode: 'ag_think', toNode: 'ag_tools', tag: 'ANTIGRAVITY:TOOL', summary: 'Điều phối kiểm thử & đồng bộ repo', binary: '0100000101000111', channel: 'demo' },
+        { source: 'local', eventType: 'think', actionLabel: 'Suy luận', fromNode: 'lc_ollama', toNode: 'lc_infer', tag: 'LOCAL:OLLAMA', summary: 'Mô hình qwen2.5-coder chạy suy luận cục bộ', binary: '0100110001000011', channel: 'demo' },
+        { source: 'chatgpt', eventType: 'think', actionLabel: 'Suy luận', fromNode: 'sk_plan', toNode: 'gp_reason', tag: 'CHATGPT:REASON', summary: 'Phản biện chéo các trường hợp biên', binary: '0100011101010000', channel: 'demo' },
+        { source: 'speckit', eventType: 'task', actionLabel: 'Cập nhật Task', fromNode: 'sk_plan', toNode: 'sk_tasks', tag: 'SPECKIT:TASK', summary: 'Cập nhật tiến độ tasks.md', binary: '0101001101001011', channel: 'demo' }
       ];
       let demoIdx = 0;
-      setInterval(() => {
-        if (!demoMode) return;
-        handleNeuralEvent(demoPool[demoIdx++ % demoPool.length]);
-      }, 900);
+      setInterval(() => { if (demoMode) handleNeuralEvent(demoPool[demoIdx++ % demoPool.length]); }, 950);
 
-      // --- 3D Projection & Render ---
+      // --- 3D Render ---
       function project(x, y, z) {
         const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
         const x1 = x * cosY - z * sinY, z1 = x * sinY + z * cosY;
@@ -439,7 +615,7 @@
       function draw() {
         requestAnimationFrame(draw);
         if (!width || !height) return;
-        if (autoRotate && !isDragging) targetRotY += 0.0025;
+        if (autoRotate && !isDragging) targetRotY += 0.0024;
         rotY += (targetRotY - rotY) * 0.1;
         rotX += (targetRotX - rotX) * 0.1;
         zoom += (targetZoom - zoom) * 0.12;
@@ -447,8 +623,7 @@
         ctx.clearRect(0, 0, width, height);
 
         if (showAxes) {
-          ctx.lineWidth = 0.75;
-          ctx.strokeStyle = COLORS.grid;
+          ctx.lineWidth = 0.75; ctx.strokeStyle = COLORS.grid;
           for (let i = -6; i <= 6; i++) {
             const v = (i / 6) * 1.25;
             let p1 = project(v, -0.82, -1.25), p2 = project(v, -0.82, 1.25);
@@ -459,14 +634,14 @@
           ctx.font = '12px ui-monospace, monospace';
           [
             { a: [-1.35, 0, 0], b: [1.35, 0, 0], lbl: '+X (Hoành)' },
-            { a: [0, -1.05, 0], b: [0, 1.15, 0], lbl: '+Y (Tung)' },
+            { a: [0, -1.05, 0], b: [0, 1.18, 0], lbl: '+Y (Tung)' },
             { a: [0, 0, -1.35], b: [0, 0, 1.35], lbl: '+Z (Cao)' }
           ].forEach(ax => {
             const p0 = project(...ax.a), p1 = project(...ax.b);
             ctx.strokeStyle = COLORS.axis; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
             ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
             ctx.setLineDash([]);
-            ctx.fillStyle = 'rgba(148,163,184,0.7)';
+            ctx.fillStyle = 'rgba(148,163,184,0.72)';
             ctx.fillText(ax.lbl, p1.x + 6, p1.y + 4);
           });
         }
@@ -589,11 +764,19 @@
       });
       canvas.addEventListener('wheel', e => { e.preventDefault(); targetZoom = Math.max(0.55, Math.min(2.1, targetZoom - e.deltaY * 0.001)); }, { passive: false });
 
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      }));
+
       document.querySelectorAll('.filter-btn').forEach(btn => btn.addEventListener('click', () => {
         activeFilter = btn.dataset.filter;
         document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
         btn.classList.add('active');
       }));
+
       document.querySelectorAll('.cam-btn').forEach(btn => btn.addEventListener('click', () => {
         autoRotate = false; document.getElementById('autoRotateBtn').textContent = 'Tự xoay: Tắt';
         const m = btn.dataset.cam;
@@ -602,16 +785,18 @@
         if (m === 'xz')  { targetRotY = 0; targetRotX = 1.35; }
         if (m === 'yz')  { targetRotY = Math.PI / 2; targetRotX = 0; }
       }));
+
       document.querySelectorAll('.test-btn').forEach(btn => btn.addEventListener('click', () => {
         const payload = {
           type: 'emit',
           source: btn.dataset.src,
           eventType: btn.dataset.type,
-          summary: `Xung thử thủ công (${btn.dataset.src} → ${btn.dataset.type})`,
+          summary: `Xung kiểm tra (${btn.dataset.src} → ${btn.dataset.type})`,
           channel: 'ui-test'
         };
         if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload));
       }));
+
       document.getElementById('modeBtn').addEventListener('click', e => {
         demoMode = !demoMode;
         e.target.textContent = demoMode ? 'Chế độ: Live + Demo' : 'Chế độ: Live WS';
@@ -626,6 +811,8 @@
 
       window.addEventListener('resize', resize);
       resize();
+      renderJobsPanel();
+      renderLocalPanel();
       selectNode(nodes[findIdx('hr_bus')]);
       requestAnimationFrame(draw);
     })();

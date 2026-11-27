@@ -7,7 +7,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, '..');
 const publicDir = path.join(projectRoot, 'public');
 
-const HOST = process.env.HARNESS_HOST || '127.0.0.1';
+const HOST = process.env.HARNESS_HOST || '';
 const PORT = Number(process.env.HARNESS_PORT || 8787);
 
 let watchersHandle = null;
@@ -23,19 +23,23 @@ watchersHandle = startWatchers({
   onStateChange: st => broadcastState(st)
 });
 
-server.listen(PORT, HOST, () => {
-  console.log(`[Neural Harness 3D] Running on http://${HOST}:${PORT}`);
-  console.log(`[Neural Harness 3D] WebSocket : ws://${HOST}:${PORT}/ws`);
+const onListening = () => {
+  const displayHost = HOST || '127.0.0.1';
+  console.log(`[Neural Harness 3D] Running on http://${displayHost}:${PORT} (and http://localhost:${PORT})`);
+  console.log(`[Neural Harness 3D] WebSocket : ws://${displayHost}:${PORT}/ws`);
   console.log(`[Neural Harness 3D] Sources   : Claude · ChatGPT · Antigravity · Local LLM (Ollama/LM Studio) · Spec-Kit`);
 
   broadcastEvent({
     source: 'harness',
     eventType: 'hook',
     tag: 'HARNESS:ONLINE',
-    summary: `Sẵn sàng nhận dữ liệu thực tại ws://${HOST}:${PORT}/ws`,
+    summary: `Sẵn sàng nhận dữ liệu thực tại ws://${displayHost}:${PORT}/ws`,
     channel: 'system'
   });
-});
+};
+
+if (HOST) server.listen(PORT, HOST, onListening);
+else server.listen(PORT, onListening);
 
 process.on('SIGINT', () => {
   watchersHandle?.stop();

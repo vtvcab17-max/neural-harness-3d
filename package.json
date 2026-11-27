@@ -1,0 +1,15 @@
+{
+  "name": "neural-harness-3d",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Zero-API Agent Harness WebSocket Server & 3D Binary Neural Brain for Claude, ChatGPT, and Spec-Kit",
+  "scripts": {
+    "start": "node server/index.mjs",
+    "test": "node --test tests/harness.test.mjs",
+    "emit": "node bin/harness-emit.mjs",
+    "setup:claude": "node bin/install-claude-hooks.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}

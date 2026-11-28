@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Neural Harness 3D — Hệ Hành Tinh Repo × Não AI</title>
+  <style>
+    :root {
+      --bg: #05070b;
+      --card: #0c1017;
+      --content: #141a24;
+      --border: #202836;
+      --fg: #e6edf3;
+      --muted: #8b949e;
+      --claude: #f5c26b;
+      --chatgpt: #5eead4;
+      --antigravity: #60a5fa;
+      --local: #4ade80;
+      --speckit: #f8fafc;
+      --harness: #a5b4fc;
+      --ok: #34d399;
+      --warn: #fbbf24;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--fg);
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-size: 13px;
+      user-select: none;
+    }
+    .app { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--border); background: var(--card);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--warn); box-shadow: 0 0 10px var(--warn); }
+    .dot.live { background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+    .title { font-weight: 600; letter-spacing: 0.04em; font-size: 13px; }
+    .sub { color: var(--muted); font-size: 11px; }
+    .btn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+    button {
+      background: transparent; color: var(--muted); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 9px; font-size: 12px; cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    button:hover { color: var(--fg); border-color: #3b4659; }
+    button.active { background: var(--content); color: var(--fg); border-color: #58657a; font-weight: 500; }
+    button.accent { border-color: rgba(74, 222, 128, 0.5); color: var(--local); background: rgba(74, 222, 128, 0.08); }
+    button.accent:hover { background: rgba(74, 222, 128, 0.16); }
+    input[type="text"] {
+      background: var(--bg); color: var(--fg); border: 1px solid var(--border);
+      border-radius: 6px; padding: 5px 8px; font-size: 12px; width: 100%; outline: none;
+      user-select: text;
+    }
+    input[type="text"]:focus { border-color: var(--antigravity); }
+    .badge {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px; padding: 2px 7px; border-radius: 999px;
+      border: 1px solid var(--border); color: var(--muted);
+    }
+    .badge.live { color: var(--ok); border-color: rgba(52, 211, 153, 0.45); }
+    .main { flex: 1; display: flex; min-height: 0; position: relative; }
+    #viewport { flex: 1; position: relative; overflow: hidden; cursor: grab; }
+    #viewport:active { cursor: grabbing; }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+    .hud-tl {
+      position: absolute; top: 12px; left: 12px; pointer-events: none;
+      display: flex; flex-direction: column; gap: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px;
+    }
+    .hud-box {
+      background: rgba(12, 16, 23, 0.84); border: 1px solid var(--border);
+      border-radius: 8px; padding: 8px 10px; backdrop-filter: blur(6px);
+    }
+    .legend-item { display: flex; align-items: center; gap: 7px; color: var(--muted); line-height: 1.6; }
+    .swatch { width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .hud-bl {
+      position: absolute; bottom: 12px; left: 12px;
+      display: flex; flex-wrap: wrap; gap: 6px; z-index: 5;
+    }
+    .bar {
+      display: flex; align-items: center; gap: 5px;
+      background: rgba(12, 16, 23, 0.9); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px 8px; backdrop-filter: blur(6px);
+    }
+    aside {
+      width: 390px; max-width: 100%; border-left: 1px solid var(--border);
+      background: var(--card); display: flex; flex-direction: column;
+    }
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); border-bottom: 1px solid var(--border); }
+    .tab-btn {
+      border: none; border-radius: 0; padding: 9px 4px; font-size: 11.5px;
+      border-bottom: 2px solid transparent; color: var(--muted);
+    }
+    .tab-btn.active { background: var(--content); color: var(--fg); border-bottom-color: var(--antigravity); }
+    .tab-pane { flex: 1; overflow-y: auto; padding: 10px; display: none; flex-direction: column; gap: 8px; }
+    .tab-pane.active { display: flex; }
+    .panel-sec { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+    .sec-label {
+      font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em;
+      color: var(--muted); font-weight: 600; margin-bottom: 7px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5px; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .card-item {
+      padding: 8px 10px; border-radius: 7px; border: 1px solid var(--border);
+      background: rgba(20, 26, 36, 0.55); font-size: 12px;
+    }
+    .card-item.clickable { cursor: pointer; }
+    .card-item.clickable:hover { border-color: #46546b; }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .card-msg { color: var(--muted); line-height: 1.45; }
+    .status-pill {
+      font-family: ui-monospace, monospace; font-size: 10px; padding: 1px 6px;
+      border-radius: 4px; border: 1px solid var(--border); color: var(--muted);
+    }
+    .status-pill.run { color: var(--ok); border-color: rgba(52,211,153,0.45); }
+    .status-pill.done { color: var(--antigravity); border-color: rgba(96,165,250,0.45); }
+    .analysis-box {
+      margin-top: 8px; padding: 8px 9px; border-radius: 6px;
+      border: 1px solid rgba(74, 222, 128, 0.3); background: rgba(74, 222, 128, 0.06);
+      font-size: 11.5px; line-height: 1.5; color: var(--fg); white-space: pre-wrap;
+      max-height: 145px; overflow-y: auto; user-select: text; display: none;
+    }
+    .task-row {
+      display: flex; align-items: flex-start; gap: 7px; padding: 6px 8px;
+      border-radius: 6px; border: 1px solid var(--border); background: rgba(20,26,36,0.35);
+      font-size: 12px; color: var(--muted); line-height: 1.35;
+    }
+    .task-row.done { opacity: 0.65; }
+    @media (max-width: 860px) { aside { display: none; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div id="wsDot" class="dot"></div>
+        <div>
+          <div class="title">NEURAL HARNESS 3D — COSMIC REPO × AI BRAIN</div>
+          <div class="sub">Hệ hành tinh & vành đai quỹ đạo Repo · Claude · ChatGPT · Antigravity · Local AI</div>
+        </div>
+      </div>
+      <div class="btn-row">
+        <span id="wsBadge" class="badge">CONNECTING...</span>
+        <button data-view="hybrid" class="view-btn active">Hợp nhất (Não + Repo)</button>
+        <button data-view="repo" class="view-btn">Hành tinh Repo</button>
+        <button data-view="brain" class="view-btn">Chỉ Não AI</button>
+        <button id="modeBtn" class="active">Chế độ: Live WS</button>
+      </div>
+    </header>
+
+    <div class="main">
+      <div id="viewport">
+        <canvas id="brainCanvas"></canvas>
+
+        <div class="hud-tl">
+          <div id="legendBox" class="hud-box"></div>
+          <div id="axisHint" class="hud-box" style="color:var(--muted)">X(Hoành) · Y(Tung) · Z(Cao) | Drag xoay · Scroll zoom</div>
+        </div>
+
+        <div class="hud-bl">
+          <div class="bar">
+            <button id="orbitToggleBtn" class="active">Quỹ đạo: Quay</button>
+            <button id="autoRotateBtn">Tự xoay: Tắt</button>
+            <button id="soundBtn">🔊 Âm thanh: Tắt</button>
+            <button id="axesBtn" class="active">Trục XYZ</button>
+            <button id="binaryBtn" class="active">Nhị phân</button>
+          </div>
+          <div class="bar mono">
+            <button data-cam="iso" class="cam-btn">ISO</button>
+            <button data-cam="xy" class="cam-btn">XY</button>
+            <button data-cam="xz" class="cam-btn">XZ</button>
+            <button data-cam="yz" class="cam-btn">YZ</button>
+          </div>
+        </div>
+      </div>
+
+      <aside>
+        <!-- Selected Planet / Node Inspector + Local AI Analyze -->
+        <div class="panel-sec" style="background:rgba(20,26,36,0.4)">
+          <div class="sec-label" style="margin-bottom:4px">
+            <span id="inspTitle" style="color:var(--fg)">Chọn 1 hành tinh / nút não</span>
+            <span id="inspGroup" class="badge">UNIFIED</span>
+          </div>
+          <div id="inspDesc" style="color:var(--muted);line-height:1.4;margin-bottom:6px;font-size:12px">
+            Não AI nằm ở lõi trung tâm (0,0,0), các vành đai hành tinh Repo quay bao quanh. Bấm vào bất kỳ tệp nào để phân tích bằng Local AI.
+          </div>
+          <div class="mono" style="display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-bottom:6px">
+            <span id="inspCoord">XYZ: (0.00, 0.00, 0.00)</span>
+            <span id="inspBin" style="color:var(--fg)">01001000</span>
+          </div>
+          <button id="localAnalyzeBtn" class="accent" style="width:100%;display:none">✦ Phân tích tệp này bằng Local AI (0 API)</button>
+          <div id="analysisBox" class="analysis-box"></div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs" style="grid-template-columns:repeat(5,1fr)">
+          <button class="tab-btn active" data-tab="council">Bàn tròn</button>
+          <button class="tab-btn" data-tab="local">Chat Local</button>
+          <button class="tab-btn" data-tab="repos">Hành tinh</button>
+          <button class="tab-btn" data-tab="jobs">Công việc</button>
+          <button class="tab-btn" data-tab="feed">Xung (<span id="pulseCount">0</span>)</button>
+        </div>
+
+        <!-- TAB 0: Multi-AI Roundtable Council -->
+        <div id="tab-council" class="tab-pane active">
+          <div class="sec-label"><span>Hội nghị Bàn tròn 4 AI (Tự cải tiến)</span><span class="mono">5 VÒNG</span></div>
+          <div style="display:flex;gap:5px">
+            <input id="councilTopicInput" type="text" placeholder="Nhập mục tiêu / bài toán để 4 AI cùng nghị luận..." />
+            <button id="councilStartBtn" class="accent" style="white-space:nowrap">▶ Họp</button>
+          </div>
+          <div id="councilStatus" class="mono" style="font-size:11px;color:var(--muted)">
+            Vòng 1: Nghiên cứu → Vòng 2: Phản biện → Vòng 3: Chốt Spec → Vòng 4: Giao việc → Vòng 5: Cải tiến
+          </div>
+          <div id="councilOutput" style="display:flex;flex-direction:column;gap:7px;user-select:text"></div>
+        </div>
+
+        <!-- TAB 1: Local AI Chatbot & Models -->
+        <div id="tab-local" class="tab-pane">
+          <div class="sec-label">
+            <span>Chatbot Local AI (0 API)</span>
+            <button id="bootOllamaBtn" class="accent" style="padding:2px 7px;font-size:11px">⚡ Bật Ollama & Qwen</button>
+          </div>
+          <div id="bootStatus" class="mono" style="font-size:10.5px;color:var(--muted)"></div>
+          <div id="chatMessages" style="flex:1;min-height:170px;max-height:290px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px;user-select:text">
+            <div class="card-item">
+              <div class="card-msg" style="color:var(--fg)">Xin chào! Tôi là <strong>Local AI Chatbot</strong> gắn trực tiếp vào Não 3D & Hệ hành tinh Repo. Bạn có thể hỏi về cấu trúc repo, luồng dữ liệu, hoặc nhờ giải thích bất kỳ tệp nào (không tốn API).</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:5px;margin-top:4px">
+            <input id="chatInput" type="text" placeholder="Hỏi Local AI về repo hoặc hệ thống..." />
+            <button id="chatSendBtn" class="accent" style="white-space:nowrap">Gửi</button>
+          </div>
+
+          <div class="sec-label" style="margin-top:10px"><span>Mô hình Local đang có trên máy</span></div>
+          <div id="localModelsList" style="display:flex;flex-direction:column;gap:5px"></div>
+
+          <div class="sec-label" style="margin-top:8px"><span>Kênh kết nối cục bộ</span></div>
+          <div id="channelsList" style="display:flex;flex-direction:column;gap:5px"></div>
+        </div>
+
+        <!-- TAB 2: Planetary Repos -->
+        <div id="tab-repos" class="tab-pane">
+          <div class="sec-label"><span>Thêm Repo cục bộ thành Hệ Hành Tinh mới</span></div>
+          <div style="display:flex;gap:5px">
+            <input id="repoPathInput" type="text" placeholder="Ví dụ: C:\Users\Admin\my-project" />
+            <button id="addRepoBtn" class="active" style="white-space:nowrap">+ Quét</button>
+          </div>
+          <div id="repoAddStatus" class="mono" style="font-size:11px;color:var(--muted)"></div>
+
+          <button id="traceFlowBtn" class="active" style="width:100%">▶ Bắn xung nhị phân chạy dọc vành đai import</button>
+
+          <div class="sec-label" style="margin-top:4px"><span>Các hệ hành tinh Repo</span><span id="repoCountBadge" class="mono">0</span></div>
+          <div id="reposList" style="display:flex;flex-direction:column;gap:6px"></div>
+
+          <div class="sec-label" style="margin-top:4px"><span>Hành tinh & vệ tinh tệp tin</span></div>
+          <div id="repoFilesList" style="display:flex;flex-direction:column;gap:5px"></div>
+        </div>
+
+        <!-- TAB 3: Clear Jobs & Spec-Kit Tasks -->
+        <div id="tab-jobs" class="tab-pane">
+          <div class="sec-label"><span>Trạng thái công việc từng AI</span><span class="mono">REALTIME</span></div>
+          <div id="agentJobsList" style="display:flex;flex-direction:column;gap:6px"></div>
+
+          <div class="sec-label" style="margin-top:8px"><span>Danh sách tác vụ Spec-Kit (tasks.md)</span></div>
+          <div id="specTasksList" style="display:flex;flex-direction:column;gap:5px"></div>
+        </div>
+
+        <!-- TAB 4: Live Thought & Impulse Stream -->
+        <div id="tab-feed" class="tab-pane">
+          <div class="sec-label"><span>Bắn xung kiểm tra WebSocket</span></div>
+          <div class="grid-3" style="margin-bottom:6px">
+            <button class="test-btn" data-src="claude" data-type="think">Claude</button>
+            <button class="test-btn" data-src="chatgpt" data-type="think">ChatGPT</button>
+            <button class="test-btn" data-src="antigravity" data-type="tool">Antigravity</button>
+            <button class="test-btn" data-src="local" data-type="think">Local LLM</button>
+            <button class="test-btn" data-src="speckit" data-type="task">Spec-Kit</button>
+            <button class="test-btn" data-src="harness" data-type="verify">Harness</button>
+          </div>
+          <div id="feed" style="display:flex;flex-direction:column;gap:7px"></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('brainCanvas');
+      const ctx = canvas.getContext('2d');
+      const viewport = document.getElementById('viewport');
+      const feed = document.getElementById('feed');
+      const pulseCountEl = document.getElementById('pulseCount');
+      const wsDot = document.getElementById('wsDot');
+      const wsBadge = document.getElementById('wsBadge');
+      const localAnalyzeBtn = document.getElementById('localAnalyzeBtn');
+      const analysisBox = document.getElementById('analysisBox');
+
+      const COLORS = {
+        claude: '#f5c26b',
+        chatgpt: '#5eead4',
+        antigravity: '#60a5fa',
+        local: '#4ade80',
+        speckit: '#f8fafc',
+        harness: '#a5b4fc',
+        // Cosmic Repo layers
+        root: '#fef3c7',
+        entry: '#f5c26b',
+        core: '#60a5fa',
+        ui: '#5eead4',
+        spec: '#f8fafc',
+        test: '#4ade80',
+        config: '#a5b4fc',
+        idleEdge: 'rgba(148, 163, 184, 0.09)',
+        importEdge: 'rgba(96, 165, 250, 0.30)',
+        idleNode: 'rgba(148, 163, 184, 0.28)',
+        axis: 'rgba(226, 232, 240, 0.28)',
+        grid: 'rgba(148, 163, 184, 0.05)'
+      };
+
+      const AGENT_META = [
+        { key: 'claude',      label: 'Claude Cortex',            hint: 'Chờ Claude Code Hook / ~/.claude/projects hoặc claude.ai' },
+        { key: 'chatgpt',     label: 'ChatGPT Cortex',           hint: 'Chờ Codex CLI (~/.codex/sessions) hoặc chatgpt.com' },
+        { key: 'antigravity', label: 'Antigravity Orchestrator', hint: 'Chờ log cục bộ ~/.gemini/jetski/brain/**/transcript.jsonl' },
+        { key: 'local',       label: 'Local LLM (Ollama / LM)',  hint: 'Chờ Ollama (11434) hoặc LM Studio (1234) trên máy' }
+      ];
+
+      let width = 0, height = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let rotY = 0.45, rotX = 0.34, targetRotY = rotY, targetRotX = rotX;
+      let zoom = 0.84, targetZoom = 0.84;
+      let isDragging = false, lastX = 0, lastY = 0, dragMoved = false;
+      let orbitRunning = true, autoRotate = false, showAxes = true, showBinary = true, soundEnabled = false;
+      let viewMode = 'hybrid'; // default: Unified Neural Brain Core + Orbiting Planetary Repo Rings
+      let demoMode = IS_CLOUD;
+      let totalPulses = 0;
+      let selectedNode = null, hoveredNode = null;
+      let activeJobs = {};
+      let serverState = { specTasks: [], localModels: [], channels: {} };
+      
+      const IS_CLOUD = !['localhost', '127.0.0.1'].includes(location.hostname);
+      const PRELOADED_REPOS = [{"id":"repo_0","name":"neural-harness-3d","rootPath":"github.com/vtvcab17-max/neural-harness-3d","center":{"x":0,"y":0,"z":0},"rings":[{"ring":1,"name":"Vành đai Lõi (Core / Entry)","radius":0.92,"tiltX":0.16,"tiltZ":0.08,"color":"#60a5fa"},{"ring":2,"name":"Vành đai Giao diện & Spec","radius":1.22,"tiltX":-0.2,"tiltZ":0.12,"color":"#5eead4"},{"ring":3,"name":"Vành đai Kiểm thử & Cấu hình","radius":1.5,"tiltX":0.25,"tiltZ":-0.14,"color":"#4ade80"}],"fileCount":22,"importCount":10,"nodes":[{"id":"repo_0:root","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".","label":"neural-harness-3d","layer":"root","isRoot":true,"bodyType":"star","center":{"x":0,"y":0,"z":0},"orbitRadius":0,"orbitAngle":0,"orbitSpeed":0,"tiltX":0,"tiltZ":0,"x":0,"y":0,"z":0,"size":0},{"id":"repo_0:dir:.claude","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".claude","label":".claude/","layer":"config","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.5,"orbitAngle":0,"orbitSpeed":0.0014,"tiltX":0.25,"tiltZ":-0.14,"x":1.4853239943189558,"y":-0.20931467196635473,"z":0,"size":0},{"id":"repo_0:dir:.specify","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".specify","label":".specify/","layer":"spec","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":0.6981317007977318,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":0.9278533570631924,"y":0.26767660762089807,"z":0.7685690765431707,"size":0},{"id":"repo_0:dir:bin","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bin","label":"bin/","layer":"entry","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":1.3962634015954636,"orbitSpeed":0.0032,"tiltX":0.16,"tiltZ":0.08,"x":0.15924537581115772,"y":-0.13157910296570077,"z":0.8944507560412177,"size":0},{"id":"repo_0:dir:bridge","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bridge","label":"bridge/","layer":"ui","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":2.0943951023931953,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":-0.6056132678708582,"y":0.13687983220783928,"z":1.035490315648925,"size":0},{"id":"repo_0:dir:docs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"docs","label":"docs/","layer":"spec","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":2.792526803190927,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":-1.1381806377365704,"y":-0.054343393073627774,"z":0.40894706393479036,"size":0},{"id":"repo_0:dir:public","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"public","label":"public/","layer":"ui","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":3.490658503988659,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":-1.1381806377365706,"y":-0.22013874077640516,"z":-0.4089470639347901,"size":0},{"id":"repo_0:dir:server","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server","label":"server/","layer":"core","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":4.1887902047863905,"orbitSpeed":0.0032,"tiltX":0.16,"tiltZ":0.08,"x":-0.45852878489920534,"y":0.0901749658504303,"z":-0.7865667941754002,"size":0},{"id":"repo_0:dir:specs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs","label":"specs/","layer":"spec","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":4.886921905584122,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":0.21032728067337772,"y":-0.21333321454727036,"z":-1.1775161404779608,"size":0},{"id":"repo_0:dir:tests","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"tests","label":"tests/","layer":"test","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.5,"orbitAngle":5.585053606381854,"orbitSpeed":0.0014,"tiltX":0.25,"tiltZ":-0.14,"x":1.1378241920793202,"y":0.07819795807120353,"z":-0.9342073493204726,"size":0},{"id":"repo_0:file:bin/harness-emit.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bin/harness-emit.mjs","label":"harness-emit.mjs","layer":"entry","isFile":true,"bodyType":"moon","ext":".mjs","size":1090,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":0.45,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":0.7763956349722441,"y":0.002301787305178625,"z":0.3714395138512995},{"id":"repo_0:file:bin/harness-hook.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bin/harness-hook.mjs","label":"harness-hook.mjs","layer":"entry","isFile":true,"bodyType":"moon","ext":".mjs","size":1721,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":0.933321946706122,"orbitSpeed":0.003104,"tiltX":0.16,"tiltZ":0.08,"x":0.5458030902707284,"y":-0.0740284431916771,"z":0.7298703277055989},{"id":"repo_0:file:bin/install-claude-hooks.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bin/install-claude-hooks.mjs","label":"install-claude-hooks.mjs","layer":"entry","isFile":true,"bodyType":"moon","ext":".mjs","size":2024,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.9750000000000001,"orbitAngle":1.416643893412244,"orbitSpeed":0.0034879999999999998,"tiltX":0.16,"tiltZ":0.08,"x":0.14922527479948253,"y":-0.14152973452526643,"z":0.951132746119137},{"id":"repo_0:file:bridge/web-ai-observer.user.js","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bridge/web-ai-observer.user.js","label":"web-ai-observer.user.js","layer":"core","isFile":true,"bodyType":"moon","ext":".js","size":2499,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":1.8999658401183661,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":-0.2787232146856756,"y":-0.15275692031433627,"z":0.8081039042457667},{"id":"repo_0:file:docs/index.html","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"docs/index.html","label":"index.html","layer":"entry","isFile":true,"bodyType":"moon","ext":".html","size":89808,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":2.3832877868244884,"orbitSpeed":0.003104,"tiltX":0.16,"tiltZ":0.08,"x":-0.6657863473128651,"y":-0.15417369977302972,"z":0.6245954246605822},{"id":"repo_0:file:public/index.html","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"public/index.html","label":"index.html","layer":"entry","isFile":true,"bodyType":"moon","ext":".html","size":69334,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.9750000000000001,"orbitAngle":2.8666097335306104,"orbitSpeed":0.0034879999999999998,"tiltX":0.16,"tiltZ":0.08,"x":-0.9353679096610279,"y":-0.11716773692554808,"z":0.2613607587197748},{"id":"repo_0:file:server/council.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/council.mjs","label":"council.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":9506,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":3.3499316802367325,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":-0.8435883769888501,"y":-0.03912741142661261,"z":-0.1766271900129994},{"id":"repo_0:file:server/index.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/index.mjs","label":"index.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":5959,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":3.833253626942854,"orbitSpeed":0.003104,"tiltX":0.16,"tiltZ":0.08,"x":-0.7063064423995491,"y":0.03686127128503335,"z":-0.579297009723098},{"id":"repo_0:file:server/local-ai.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/local-ai.mjs","label":"local-ai.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":9565,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.9750000000000001,"orbitAngle":4.316575573648977,"orbitSpeed":0.0034879999999999998,"tiltX":0.16,"tiltZ":0.08,"x":-0.3747175600952846,"y":0.1132837144411973,"z":-0.8881256297089488},{"id":"repo_0:file:server/normalizer.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/normalizer.mjs","label":"normalizer.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":4422,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":4.799897520355098,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":0.07535652975725161,"y":0.14332434375364012,"z":-0.8506840144997528},{"id":"repo_0:file:server/repo-scanner.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/repo-scanner.mjs","label":"repo-scanner.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":10895,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":5.283219467061221,"orbitSpeed":0.003104,"tiltX":0.16,"tiltZ":0.08,"x":0.4955146796932869,"y":0.1630599703144073,"z":-0.7642485015282979},{"id":"repo_0:file:server/watchers.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/watchers.mjs","label":"watchers.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":11321,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.9750000000000001,"orbitAngle":5.766541413767342,"orbitSpeed":0.0034879999999999998,"tiltX":0.16,"tiltZ":0.08,"x":0.8450334882065075,"y":0.14447742265701594,"z":-0.4754641888293451},{"id":"repo_0:file:server/ws-server.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/ws-server.mjs","label":"ws-server.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":11636,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":6.249863360473465,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":0.8617548288538514,"y":0.07367909261828565,"z":-0.028450064095143134},{"id":"repo_0:file:.specify/memory/constitution.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".specify/memory/constitution.md","label":"constitution.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":1889,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.165,"orbitAngle":0.9,"orbitSpeed":0.001785,"tiltX":-0.2,"tiltZ":0.12,"x":0.7189678024962374,"y":0.26799349446408066,"z":0.8943850900517412},{"id":"repo_0:file:README.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"README.md","label":"README.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":10403,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":1.9471975511965978,"orbitSpeed":0.0020369999999999997,"tiltX":-0.2,"tiltZ":0.12,"x":-0.44521782819991834,"y":0.17172457144200431,"z":1.111975741681342},{"id":"repo_0:file:specs/001-neural-harness/plan.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs/001-neural-harness/plan.md","label":"plan.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":3259,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.275,"orbitAngle":2.994395102393195,"orbitSpeed":0.0022889999999999994,"tiltX":-0.2,"tiltZ":0.12,"x":-1.2521422981392745,"y":-0.11383134829607408,"z":0.18327232795640663},{"id":"repo_0:file:specs/001-neural-harness/spec.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs/001-neural-harness/spec.md","label":"spec.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":2375,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.165,"orbitAngle":4.0415926535897935,"orbitSpeed":0.001785,"tiltX":-0.2,"tiltZ":0.12,"x":-0.7189678024962373,"y":-0.26799349446408066,"z":-0.8943850900517413},{"id":"repo_0:file:specs/001-neural-harness/tasks.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs/001-neural-harness/tasks.md","label":"tasks.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":1398,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":5.088790204786391,"orbitSpeed":0.0020369999999999997,"tiltX":-0.2,"tiltZ":0.12,"x":0.4452178281999182,"y":-0.17172457144200437,"z":-1.1119757416813423},{"id":"repo_0:file:specs/council/latest-roundtable.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs/council/latest-roundtable.md","label":"latest-roundtable.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":2330,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.275,"orbitAngle":6.135987755982989,"orbitSpeed":0.0022889999999999994,"tiltX":-0.2,"tiltZ":0.12,"x":1.2521422981392747,"y":0.1138313482960743,"z":-0.18327232795640572},{"id":"repo_0:file:.claude/settings.json","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".claude/settings.json","label":"settings.json","layer":"config","isFile":true,"bodyType":"moon","ext":".json","size":826,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.445,"orbitAngle":1.35,"orbitSpeed":0.0011899999999999999,"tiltX":0.25,"tiltZ":-0.14,"x":0.3133683713895595,"y":-0.39298031732151056,"z":1.3660892458418745},{"id":"repo_0:file:package.json","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"package.json","label":"package.json","layer":"config","isFile":true,"bodyType":"moon","ext":".json","size":443,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.5,"orbitAngle":3.4443951023931954,"orbitSpeed":0.001358,"tiltX":0.25,"tiltZ":-0.14,"x":-1.4177485234124065,"y":0.310454235448291,"z":-0.43338918407258653},{"id":"repo_0:file:tests/harness.test.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"tests/harness.test.mjs","label":"harness.test.mjs","layer":"test","isFile":true,"bodyType":"moon","ext":".mjs","size":3396,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.555,"orbitAngle":5.538790204786391,"orbitSpeed":0.0015259999999999998,"tiltX":0.25,"tiltZ":-0.14,"x":1.1325092328158914,"y":0.10105821658869646,"z":-1.020802077990621}],"edges":[{"from":"repo_0:root","to":"repo_0:dir:.claude","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:.specify","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:bin","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:bridge","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:docs","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:public","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:server","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:specs","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:tests","kind":"gravity"},{"from":"repo_0:dir:bin","to":"repo_0:file:bin/harness-emit.mjs","kind":"hierarchy"},{"from":"repo_0:dir:bin","to":"repo_0:file:bin/harness-hook.mjs","kind":"hierarchy"},{"from":"repo_0:dir:bin","to":"repo_0:file:bin/install-claude-hooks.mjs","kind":"hierarchy"},{"from":"repo_0:dir:bridge","to":"repo_0:file:bridge/web-ai-observer.user.js","kind":"hierarchy"},{"from":"repo_0:dir:docs","to":"repo_0:file:docs/index.html","kind":"hierarchy"},{"from":"repo_0:dir:public","to":"repo_0:file:public/index.html","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/council.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/index.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/local-ai.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/normalizer.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/repo-scanner.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/watchers.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/ws-server.mjs","kind":"hierarchy"},{"from":"repo_0:dir:.specify","to":"repo_0:file:.specify/memory/constitution.md","kind":"hierarchy"},{"from":"repo_0:root","to":"repo_0:file:README.md","kind":"hierarchy"},{"from":"repo_0:dir:specs","to":"repo_0:file:specs/001-neural-harness/plan.md","kind":"hierarchy"},{"from":"repo_0:dir:specs","to":"repo_0:file:specs/001-neural-harness/spec.md","kind":"hierarchy"},{"from":"repo_0:dir:specs","to":"repo_0:file:specs/001-neural-harness/tasks.md","kind":"hierarchy"},{"from":"repo_0:dir:specs","to":"repo_0:file:specs/council/latest-roundtable.md","kind":"hierarchy"},{"from":"repo_0:dir:.claude","to":"repo_0:file:.claude/settings.json","kind":"hierarchy"},{"from":"repo_0:root","to":"repo_0:file:package.json","kind":"hierarchy"},{"from":"repo_0:dir:tests","to":"repo_0:file:tests/harness.test.mjs","kind":"hierarchy"},{"from":"repo_0:file:server/council.mjs","to":"repo_0:file:server/local-ai.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/ws-server.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/watchers.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/repo-scanner.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/local-ai.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/council.mjs","kind":"import"},{"from":"repo_0:file:server/ws-server.mjs","to":"repo_0:file:server/normalizer.mjs","kind":"import"},{"from":"repo_0:file:tests/harness.test.mjs","to":"repo_0:file:server/normalizer.mjs","kind":"import"},{"from":"repo_0:file:tests/harness.test.mjs","to":"repo_0:file:server/ws-server.mjs","kind":"import"},{"from":"repo_0:file:tests/harness.test.mjs","to":"repo_0:file:server/repo-scanner.mjs","kind":"import"}]}];
+
+      let repoGraphs = [];
+
+      let audioCtx = null;
+      function playNeuralTone(source) {
+        if (!soundEnabled) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const freqs = { claude: 392, chatgpt: 440, antigravity: 523.25, local: 329.63, speckit: 587.33, harness: 293.66 };
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freqs[source] || 440;
+          gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.24);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.25);
+        } catch {}
+      }
+
+      // Minimalist deep-space starfield
+      let seed = 42;
+      const rand = () => ((seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296);
+      const stars = Array.from({ length: 110 }, () => ({
+        x: (rand() - 0.5) * 4.5,
+        y: (rand() - 0.5) * 3.5,
+        z: (rand() - 0.5) * 4.5,
+        r: 0.6 + rand() * 1.1,
+        a: 0.12 + rand() * 0.32
+      }));
+
+      // --- 1. AI Brain Graph ---
+      const brainNodes = [];
+      const brainEdges = [];
+      const brainPulses = [];
+
+      const anchors = [
+        { id: 'sk_const', label: 'Spec-Kit: Constitution', group: 'speckit', x: 0.0,   y: 0.36,  z: 0.90, desc: 'Hiến pháp hệ thống (.specify/memory/constitution.md).' },
+        { id: 'sk_spec',  label: 'Spec-Kit: /specify',     group: 'speckit', x: -0.15, y: 0.56,  z: 0.74, desc: 'Đặc tả yêu cầu chức năng (spec.md).' },
+        { id: 'sk_plan',  label: 'Spec-Kit: /plan',        group: 'speckit', x: 0.15,  y: 0.56,  z: 0.74, desc: 'Kế hoạch kiến trúc (plan.md).' },
+        { id: 'sk_tasks', label: 'Spec-Kit: /tasks',       group: 'speckit', x: 0.0,   y: 0.68,  z: 0.38, desc: 'Danh sách công việc nguyên tử (tasks.md).' },
+        { id: 'hr_bus',   label: 'Harness: Neural Bus',    group: 'harness', x: 0.0,   y: 0.08,  z: 0.04, desc: 'Trục trung tâm kết nối mọi AI & hệ hành tinh Repo.' },
+        { id: 'hr_hooks', label: 'Harness: Local Hooks',   group: 'harness', x: 0.0,   y: -0.24, z: 0.14, desc: 'Thu nhận Hooks, JSONL, Repo Watcher & Ollama Probe.' },
+        { id: 'hr_eval',  label: 'Harness: Verifier',      group: 'harness', x: 0.0,   y: -0.68, z: 0.02, desc: 'Thân não kiểm định kết quả và đối chiếu Spec-Kit.' },
+        { id: 'cl_think', label: 'Claude: Thinking',       group: 'claude',  x: -0.70, y: 0.44,  z: 0.30, desc: 'Luồng suy nghĩ (Extended Thinking) của Claude.' },
+        { id: 'cl_mcp',   label: 'Claude: Tool / MCP',     group: 'claude',  x: -0.84, y: 0.04,  z: -0.10, desc: 'Gọi công cụ đọc/sửa file, bash, MCP.' },
+        { id: 'cl_code',  label: 'Claude: Synthesis',      group: 'claude',  x: -0.58, y: 0.18,  z: -0.64, desc: 'Tổng hợp mã nguồn & phản hồi của Claude.' },
+        { id: 'gp_reason',label: 'ChatGPT: Reasoning',     group: 'chatgpt', x: 0.70,  y: 0.44,  z: 0.30, desc: 'Luồng suy luận của ChatGPT / Codex CLI.' },
+        { id: 'gp_tools', label: 'ChatGPT: Tool Call',     group: 'chatgpt', x: 0.84,  y: 0.04,  z: -0.10, desc: 'Gọi công cụ & thực thi lệnh từ ChatGPT.' },
+        { id: 'gp_eval',  label: 'ChatGPT: Synthesis',     group: 'chatgpt', x: 0.58,  y: 0.18,  z: -0.64, desc: 'Đánh giá chéo & hoàn thiện đầu ra.' },
+        { id: 'ag_think', label: 'Antigravity: Planner',   group: 'antigravity', x: 0.0,   y: 0.82, z: -0.18, desc: 'Điều phối cấp cao của Antigravity.' },
+        { id: 'ag_tools', label: 'Antigravity: Agent Tools', group: 'antigravity', x: -0.22, y: 0.72, z: -0.52, desc: 'Thực thi công cụ tệp, terminal và GitHub.' },
+        { id: 'ag_sub',   label: 'Antigravity: Subagents', group: 'antigravity', x: 0.22,  y: 0.72, z: -0.52, desc: 'Điều phối subagent chạy song song.' },
+        { id: 'lc_ollama',label: 'Local: Ollama / LM Studio', group: 'local', x: 0.0,   y: -0.44, z: -0.66, desc: 'Tiểu não suy luận cục bộ (Ollama / LM Studio).' },
+        { id: 'lc_infer', label: 'Local: Token Stream',       group: 'local', x: -0.30, y: -0.52, z: -0.78, desc: 'Sinh token nội bộ trên máy tính.' },
+        { id: 'lc_embed', label: 'Local: RAG / Embed',        group: 'local', x: 0.30,  y: -0.52, z: -0.78, desc: 'Tìm kiếm ngữ cảnh cục bộ offline.' }
+      ];
+      anchors.forEach(a => brainNodes.push({ ...a, isAnchor: true, radius: 4.4, energy: 0.28, binary: '01001101' }));
+
+      for (let i = 0; i < 60; i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+        const theta = rand() * Math.PI * 2;
+        const phi = Math.acos(2 * rand() - 1);
+        let x = side * (0.18 + Math.abs(Math.sin(phi) * Math.cos(theta)) * 0.74);
+        let y = Math.cos(phi) * 0.68 + 0.14;
+        let z = Math.sin(phi) * Math.sin(theta) * 0.94;
+        if (y < -0.15) { x *= 0.80; z *= 0.88; }
+        let group = side < 0 ? 'claude' : 'chatgpt';
+        if (y > 0.52 && z < 0.05 && Math.abs(x) < 0.45) group = 'antigravity';
+        else if (y < -0.25 && z < -0.35 && Math.abs(x) < 0.52) group = 'local';
+        else if (Math.abs(x) < 0.26 && z > 0.25 && y > 0.15) group = 'speckit';
+        else if (Math.abs(x) < 0.24 && y <= 0.15 && z >= -0.35) group = 'harness';
+
+        brainNodes.push({
+          id: `n_${i}`, label: `${group.toUpperCase()} Synapse #${i + 1}`, group,
+          x, y, z, isAnchor: false, radius: 2.0 + rand(), energy: 0.05, binary: '01101010',
+          desc: `Nút thần kinh ${group.toUpperCase()} tại (${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}).`
+        });
+      }
+
+      const findBrainIdx = id => brainNodes.findIndex(n => n.id === id);
+      const bEdgeSet = new Set();
+      function addBrainEdge(a, b, isBridge = false) {
+        if (a < 0 || b < 0 || a === b) return;
+        const key = a < b ? `${a}-${b}` : `${b}-${a}`;
+        if (bEdgeSet.has(key)) return;
+        bEdgeSet.add(key);
+        const na = brainNodes[a], nb = brainNodes[b];
+        const bulge = isBridge ? 0.18 : 0.1;
+        brainEdges.push({
+          a, b, isBridge, energy: 0,
+          ctrl: {
+            x: (na.x + nb.x) * 0.5 * (1 + bulge),
+            y: (na.y + nb.y) * 0.5 * (1 + bulge) + (isBridge ? 0.08 : 0),
+            z: (na.z + nb.z) * 0.5 * (1 + bulge)
+          }
+        });
+      }
+
+      [
+        ['sk_const','sk_spec'],['sk_const','sk_plan'],['sk_spec','sk_tasks'],['sk_plan','sk_tasks'],
+        ['sk_tasks','hr_bus'],['sk_tasks','ag_think'],['sk_spec','cl_think'],['sk_plan','gp_reason'],
+        ['hr_bus','cl_think'],['hr_bus','gp_reason'],['hr_bus','ag_think'],['hr_bus','lc_ollama'],
+        ['hr_bus','hr_hooks'],['hr_hooks','hr_eval'],
+        ['cl_think','cl_mcp'],['cl_mcp','cl_code'],['cl_code','hr_bus'],['cl_code','hr_eval'],
+        ['gp_reason','gp_tools'],['gp_tools','gp_eval'],['gp_eval','hr_bus'],['gp_eval','hr_eval'],
+        ['ag_think','ag_tools'],['ag_think','ag_sub'],['ag_tools','ag_sub'],['ag_tools','hr_bus'],['ag_sub','hr_eval'],
+        ['lc_ollama','lc_infer'],['lc_ollama','lc_embed'],['lc_infer','lc_embed'],['lc_infer','hr_bus']
+      ].forEach(([u, v]) => addBrainEdge(findBrainIdx(u), findBrainIdx(v), true));
+
+      for (let i = 0; i < brainNodes.length; i++) {
+        const list = [];
+        for (let j = 0; j < brainNodes.length; j++) {
+          if (i === j) continue;
+          const d = Math.hypot(brainNodes[i].x - brainNodes[j].x, brainNodes[i].y - brainNodes[j].y, brainNodes[i].z - brainNodes[j].z);
+          if (d < 0.52) list.push({ j, d });
+        }
+        list.sort((p, q) => p.d - q.d);
+        for (let k = 0; k < Math.min(brainNodes[i].isAnchor ? 5 : 3, list.length); k++) addBrainEdge(i, list[k].j);
+      }
+
+      // --- 2. Cosmic Planetary Repo Graph ---
+      let repoNodes = [];
+      let repoEdges = [];
+      const repoPulses = [];
+
+      function orbitPos(center, r, angle, tiltX, tiltZ) {
+        const lx = Math.cos(angle) * r;
+        const lz = Math.sin(angle) * r;
+        return {
+          x: center.x + lx * Math.cos(tiltZ),
+          y: center.y - lz * Math.sin(tiltX) + lx * Math.sin(tiltZ),
+          z: center.z + lz * Math.cos(tiltX)
+        };
+      }
+
+      function rebuildRepoScene(graphs) {
+        repoGraphs = graphs || [];
+        repoNodes = [];
+        repoEdges = [];
+        const idToIdx = new Map();
+
+        for (const g of repoGraphs) {
+          for (const n of g.nodes) {
+            const idx = repoNodes.length;
+            idToIdx.set(n.id, idx);
+            repoNodes.push({
+              ...n,
+              group: n.layer || 'core',
+              radius: n.bodyType === 'star' ? 9.5 : n.bodyType === 'planet' ? 5.2 : 3.1,
+              energy: n.bodyType === 'star' ? 0.85 : n.bodyType === 'planet' ? 0.35 : 0.16,
+              binary: '01010010',
+              desc: n.bodyType === 'star'
+                ? `Ngôi sao trung tâm Repo ${n.repoName} (${g.fileCount} vệ tinh tệp, ${g.importCount} tia import).`
+                : `${n.bodyType === 'planet' ? 'Hành tinh thư mục' : 'Vệ tinh tệp'} [${n.layer.toUpperCase()}]: ${n.relPath}`
+            });
+          }
+        }
+
+        for (const g of repoGraphs) {
+          for (const e of g.edges) {
+            const a = idToIdx.get(e.from);
+            const b = idToIdx.get(e.to);
+            if (a === undefined || b === undefined) continue;
+            repoEdges.push({
+              a, b, kind: e.kind,
+              energy: e.kind === 'import' ? 0.25 : 0
+            });
+          }
+        }
+
+        renderReposPanel();
+        if (repoNodes.length && !selectedNode) selectNode(repoNodes[0]);
+      }
+
+      function spawnBrainPulse(edgeIdx, reverse, group, bits) {
+        const e = brainEdges[edgeIdx];
+        if (!e) return;
+        brainPulses.push({
+          edgeIdx, t: reverse ? 1 : 0, dir: reverse ? -1 : 1,
+          speed: 0.015 + Math.random() * 0.01, group, bits: bits || '01011010'
+        });
+        e.energy = 1;
+        brainNodes[reverse ? e.b : e.a].energy = 1;
+      }
+
+      function spawnRepoPulse(edgeIdx, reverse, group, bits) {
+        const e = repoEdges[edgeIdx];
+        if (!e) return;
+        repoPulses.push({
+          edgeIdx, t: reverse ? 1 : 0, dir: reverse ? -1 : 1,
+          speed: 0.016 + Math.random() * 0.008, group, bits: bits || '01010110'
+        });
+        e.energy = 1;
+        repoNodes[reverse ? e.b : e.a].energy = 1;
+      }
+
+      function fireRepoFlowFromNode(nodeId, bits = '01001101') {
+        const idx = repoNodes.findIndex(n => n.id === nodeId);
+        if (idx < 0) return;
+        repoNodes[idx].energy = 1;
+        repoEdges.forEach((e, eIdx) => {
+          if (e.a === idx || e.b === idx) {
+            spawnRepoPulse(eIdx, e.b === idx, repoNodes[idx].group, bits);
+          }
+        });
+      }
+
+      function traceFullRepoFlow() {
+        if (!repoEdges.length) return;
+        const imports = repoEdges.map((e, i) => ({ e, i })).filter(x => x.e.kind === 'import');
+        const list = imports.length ? imports : repoEdges.map((e, i) => ({ e, i })).slice(0, 14);
+        list.forEach((item, step) => {
+          setTimeout(() => {
+            const srcNode = repoNodes[item.e.a];
+            spawnRepoPulse(item.i, false, srcNode.group, '0100100101001101');
+          }, step * 240);
+        });
+      }
+
+      // --- UI Panels ---
+      function updateLegend() {
+        const box = document.getElementById('legendBox');
+        const hint = document.getElementById('axisHint');
+        if (viewMode === 'repo') {
+          box.innerHTML = `
+            <div class="legend-item"><span class="swatch" style="background:var(--claude);box-shadow:0 0 8px var(--claude)"></span>★ Ngôi sao lõi: Thư mục gốc Repo</div>
+            <div class="legend-item"><span class="swatch" style="background:#60a5fa;box-shadow:0 0 6px #60a5fa"></span>◎ Vành đai 1 (Trong): Core Server & Entry</div>
+            <div class="legend-item"><span class="swatch" style="background:#5eead4;box-shadow:0 0 6px #5eead4"></span>◎ Vành đai 2 (Giữa): Giao diện UI & Spec-Kit</div>
+            <div class="legend-item"><span class="swatch" style="background:#4ade80;box-shadow:0 0 6px #4ade80"></span>◎ Vành đai 3 (Ngoài): Tests & Cấu hình</div>
+          `;
+          hint.textContent = 'Hệ hành tinh Repo trên trục X·Y·Z | Bấm hành tinh để dùng Local AI phân tích';
+        } else {
+          box.innerHTML = `
+            <div class="legend-item"><span class="swatch" style="background:var(--claude);box-shadow:0 0 7px var(--claude)"></span>-X Trái: Claude Cortex</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--chatgpt);box-shadow:0 0 7px var(--chatgpt)"></span>+X Phải: ChatGPT Cortex</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--antigravity);box-shadow:0 0 7px var(--antigravity)"></span>+Y Đỉnh: Antigravity Orchestrator</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--local);box-shadow:0 0 7px var(--local)"></span>-Y/-Z Tiểu não: Local LLM (Ollama/LM Studio)</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--speckit);box-shadow:0 0 7px var(--speckit)"></span>+Z Trước: Spec-Kit Memory</div>
+          `;
+          hint.textContent = 'X(Hoành) · Y(Tung) · Z(Cao) | Drag xoay · Scroll zoom';
+        }
+      }
+
+      function renderReposPanel() {
+        document.getElementById('repoCountBadge').textContent = `${repoGraphs.length} hệ`;
+        const rList = document.getElementById('reposList');
+        const fList = document.getElementById('repoFilesList');
+
+        rList.innerHTML = repoGraphs.map(g => `
+          <div class="card-item">
+            <div class="card-head">
+              <span style="font-weight:600;color:var(--fg)">★ ${g.name}</span>
+              <span class="status-pill run">${g.fileCount} vệ tinh · ${g.importCount} import</span>
+            </div>
+            <div class="mono" style="font-size:10px;color:var(--muted);word-break:break-all">${g.rootPath}</div>
+          </div>
+        `).join('');
+
+        const fileNodes = repoNodes.filter(n => n.isFile || n.isDir);
+        fList.innerHTML = fileNodes.slice(0, 45).map(n => {
+          const col = COLORS[n.layer] || COLORS.core;
+          const icon = n.isDir ? '🪐' : '•';
+          return `
+            <div class="card-item clickable file-pick" data-id="${n.id}" style="padding:6px 8px">
+              <div class="card-head" style="margin:0">
+                <span style="display:flex;align-items:center;gap:6px;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
+                  <span class="swatch" style="background:${col}"></span>
+                  <span>${icon} ${n.relPath}</span>
+                </span>
+                <span class="mono" style="font-size:10px;color:var(--muted)">${n.layer.toUpperCase()}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        fList.querySelectorAll('.file-pick').forEach(el => {
+          el.addEventListener('click', () => {
+            const node = repoNodes.find(n => n.id === el.dataset.id);
+            if (node) {
+              if (viewMode === 'brain') setViewMode('repo');
+              selectNode(node);
+              fireRepoFlowFromNode(node.id, '0100011001001100');
+            }
+          });
+        });
+      }
+
+      function renderJobsPanel() {
+        const jobsEl = document.getElementById('agentJobsList');
+        jobsEl.innerHTML = AGENT_META.map(a => {
+          const job = activeJobs[a.key];
+          const col = COLORS[a.key];
+          if (!job) {
+            return `
+              <div class="card-item">
+                <div class="card-head">
+                  <span style="display:flex;align-items:center;gap:6px;font-weight:600">
+                    <span class="swatch" style="background:${col};opacity:0.45"></span>${a.label}
+                  </span>
+                  <span class="status-pill">CHỜ TÍN HIỆU</span>
+                </div>
+                <div class="card-msg">${a.hint}</div>
+              </div>
+            `;
+          }
+          const pillCls = job.status === 'DONE' ? 'done' : 'run';
+          return `
+            <div class="card-item" style="border-color:rgba(148,163,184,0.3)">
+              <div class="card-head">
+                <span style="display:flex;align-items:center;gap:6px;font-weight:600">
+                  <span class="swatch" style="background:${col};box-shadow:0 0 8px ${col}"></span>${a.label}
+                </span>
+                <span class="status-pill ${pillCls}">${job.status === 'DONE' ? 'HOÀN TẤT' : 'ĐANG CHẠY'}</span>
+              </div>
+              <div class="card-msg" style="color:var(--fg)"><strong>${job.actionLabel || job.eventType}:</strong> ${job.summary}</div>
+              <div class="mono" style="font-size:10px;color:var(--muted);margin-top:4px;display:flex;justify-content:space-between">
+                <span>Nguồn: ${job.channel}</span>
+                <span>${job.binary.slice(0, 12)}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const specEl = document.getElementById('specTasksList');
+        const tasks = serverState?.specTasks || [];
+        specEl.innerHTML = tasks.length
+          ? tasks.map(t => `<div class="task-row ${t.done ? 'done' : ''}"><span class="mono" style="color:${t.done ? 'var(--ok)' : 'var(--warn)'}">${t.done ? '[✓]' : '[ ]'}</span><span>${t.title}</span></div>`).join('')
+          : `<div class="card-msg" style="font-size:12px">Chưa thấy file specs/*/tasks.md.</div>`;
+      }
+
+      function renderLocalPanel() {
+        const modelsEl = document.getElementById('localModelsList');
+        const models = serverState?.localModels || [];
+        modelsEl.innerHTML = models.length
+          ? models.map(m => `<div class="card-item"><div class="card-head"><span style="display:flex;align-items:center;gap:6px;font-weight:600"><span class="swatch" style="background:var(--local);box-shadow:0 0 7px var(--local)"></span>${m.name}</span><span class="status-pill ${m.status === 'RUNNING' ? 'run' : 'done'}">${m.engine} · ${m.status}</span></div></div>`).join('')
+          : `<div class="card-item"><div class="card-msg">Chưa phát hiện Ollama (<code>11434</code>) hoặc LM Studio (<code>1234</code>). Bạn vẫn có thể bấm <strong>Phân tích bằng Local AI</strong> để xem phân tích tĩnh tức thì, hoặc bật Ollama/LM Studio để AI phân tích ngữ nghĩa sâu.</div></div>`;
+
+        const ch = serverState?.channels || {};
+        const rows = [
+          { name: 'Claude Code JSONL', ok: ch.claude, desc: '~/.claude/projects/**/*.jsonl + Hooks' },
+          { name: 'ChatGPT / Codex CLI', ok: ch.chatgpt, desc: '~/.codex/sessions/**/*.jsonl + Browser DOM' },
+          { name: 'Antigravity Transcripts', ok: ch.antigravity, desc: '~/.gemini/jetski/brain/**/transcript.jsonl' },
+          { name: 'Local LLM (Ollama / LM Studio)', ok: ch.local, desc: '127.0.0.1:11434 & 127.0.0.1:1234' },
+          { name: 'Spec-Kit Workspace', ok: ch.speckit, desc: '.specify/ & specs/**/tasks.md' }
+        ];
+        document.getElementById('channelsList').innerHTML = rows.map(r => `
+          <div class="card-item">
+            <div class="card-head"><span style="font-weight:600">${r.name}</span><span class="status-pill ${r.ok ? 'run' : ''}">${r.ok ? 'ĐÃ PHÁT HIỆN' : 'CHƯA CHẠY'}</span></div>
+            <div class="mono" style="font-size:10px;color:var(--muted)">${r.desc}</div>
+          </div>
+        `).join('');
+      }
+
+      function handleNeuralEvent(ev) {
+        totalPulses++;
+        pulseCountEl.textContent = totalPulses;
+        activeJobs[ev.source] = ev;
+        renderJobsPanel();
+
+        const fromIdx = findBrainIdx(ev.fromNode);
+        const toIdx = findBrainIdx(ev.toNode);
+        const bits = ev.binary || '01010101';
+
+        let sent = false;
+        for (let i = 0; i < brainEdges.length; i++) {
+          const e = brainEdges[i];
+          if ((e.a === fromIdx && e.b === toIdx) || (e.b === fromIdx && e.a === toIdx)) {
+            spawnBrainPulse(i, e.b === fromIdx, ev.source, bits);
+            sent = true; break;
+          }
+        }
+        if (!sent && fromIdx >= 0) {
+          const adj = brainEdges.map((e, i) => ({ e, i })).filter(({ e }) => e.a === fromIdx || e.b === fromIdx);
+          if (adj.length) {
+            const pick = adj[Math.floor(Math.random() * adj.length)];
+            spawnBrainPulse(pick.i, pick.e.b === fromIdx, ev.source, bits);
+          }
+        }
+
+        if (ev.repoNodeId) {
+          fireRepoFlowFromNode(ev.repoNodeId, bits);
+        } else if (repoEdges.length && (ev.eventType === 'tool' || ev.eventType === 'code' || ev.source === 'local')) {
+          const rEdge = Math.floor(Math.random() * repoEdges.length);
+          spawnRepoPulse(rEdge, false, ev.source, bits);
+        }
+
+        const col = COLORS[ev.source] || COLORS.speckit;
+        const item = document.createElement('div');
+        item.className = 'card-item';
+        item.innerHTML = `
+          <div class="card-head mono">
+            <span style="display:flex;align-items:center;gap:6px;font-weight:600">
+              <span class="swatch" style="background:${col};box-shadow:0 0 6px ${col}"></span>
+              ${ev.tag || ev.source.toUpperCase()}
+            </span>
+            <span style="color:var(--muted)">${bits.slice(0, 8)}</span>
+          </div>
+          <div class="card-msg">${ev.summary || ''}</div>
+        `;
+        feed.prepend(item);
+        while (feed.children.length > 35) feed.removeChild(feed.lastChild);
+      }
+
+      // --- WebSocket ---
+      let ws = null;
+      function connectWs() {
+        if (IS_CLOUD) {
+          wsDot.classList.add('live');
+          wsBadge.classList.add('live');
+          wsBadge.textContent = 'CLOUD LIVE';
+          document.getElementById('modeBtn').textContent = 'Chế độ: Cloud 3D';
+          rebuildRepoScene(PRELOADED_REPOS);
+          serverState = {
+            specTasks: [
+              { done: true, title: 'T01 — Spec-Kit Constitution, /specify, /plan, /tasks' },
+              { done: true, title: 'T02 — Unified 3D Cosmic Neural Brain + Planetary Repo Rings' },
+              { done: true, title: 'T03 — Zero-API Local Watchers (Claude, ChatGPT, Antigravity, Ollama)' },
+              { done: true, title: 'T04 — 5-Phase Multi-AI Roundtable Council' }
+            ],
+            localModels: [
+              { engine: 'Ollama', name: 'qwen2.5-coder:7b (Cloud Demo)', status: 'READY' }
+            ],
+            channels: { claude: true, chatgpt: true, antigravity: true, local: true, speckit: true }
+          };
+          renderJobsPanel();
+          renderLocalPanel();
+          return;
+        }
+        const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+        ws = new WebSocket(`${proto}://${location.host}/ws?role=viewer`);
+        ws.onopen = () => { wsDot.classList.add('live'); wsBadge.classList.add('live'); wsBadge.textContent = 'LIVE WS'; };
+        ws.onmessage = msg => {
+          try {
+            const data = JSON.parse(msg.data);
+            if (data.type === 'hello') {
+              if (data.activeJobs) activeJobs = data.activeJobs;
+              if (data.state) serverState = data.state;
+              if (data.repos) rebuildRepoScene(data.repos);
+              renderJobsPanel();
+              renderLocalPanel();
+              (data.history || []).slice(-8).forEach(ev => handleNeuralEvent(ev));
+            } else if (data.type === 'pulse' && data.event) {
+              if (data.activeJobs) activeJobs = data.activeJobs;
+              handleNeuralEvent(data.event);
+            } else if (data.type === 'state' && data.state) {
+              serverState = data.state;
+              renderJobsPanel();
+              renderLocalPanel();
+            } else if (data.type === 'repos' && data.repos) {
+              rebuildRepoScene(data.repos);
+            }
+          } catch {}
+        };
+        ws.onclose = () => {
+          wsDot.classList.remove('live'); wsBadge.classList.remove('live'); wsBadge.textContent = 'RECONNECTING';
+          setTimeout(connectWs, 2000);
+        };
+      }
+      connectWs();
+
+      const demoPool = [
+        { source: 'claude', eventType: 'think', actionLabel: 'Suy luận', fromNode: 'sk_spec', toNode: 'cl_think', tag: 'CLAUDE:THINK', summary: 'Phân tích quỹ đạo phụ thuộc trong Repo', binary: '0100001101001100', channel: 'demo' },
+        { source: 'local', eventType: 'think', actionLabel: 'Suy luận', fromNode: 'lc_ollama', toNode: 'lc_infer', tag: 'LOCAL:OLLAMA', summary: 'Local AI kiểm tra luồng dữ liệu server', binary: '0100110001000011', channel: 'demo' },
+        { source: 'antigravity', eventType: 'tool', actionLabel: 'Gọi công cụ', fromNode: 'ag_think', toNode: 'ag_tools', tag: 'ANTIGRAVITY:TOOL', summary: 'Đồng bộ vành đai Repo 3D', binary: '0100000101000111', channel: 'demo' }
+      ];
+      let demoIdx = 0;
+      setInterval(() => { if (demoMode) handleNeuralEvent(demoPool[demoIdx++ % demoPool.length]); }, 950);
+
+      // --- 3D Projection & Cosmic Render ---
+      function project(x, y, z) {
+        const cosY = Math.cos(rotY), sinY = Math.sin(rotY);
+        const x1 = x * cosY - z * sinY, z1 = x * sinY + z * cosY;
+        const cosX = Math.cos(rotX), sinX = Math.sin(rotX);
+        const y2 = y * cosX - z1 * sinX, z2 = y * sinX + z1 * cosX;
+        const scale = (Math.min(width, height) * 0.42 * 3.2) / (3.4 / zoom + z2);
+        return { x: width * 0.5 + x1 * scale, y: height * 0.5 - y2 * scale, z: z2, scale };
+      }
+
+      function bez3(a, c, b, t) {
+        const u = 1 - t;
+        return {
+          x: u * u * a.x + 2 * u * t * c.x + t * t * b.x,
+          y: u * u * a.y + 2 * u * t * c.y + t * t * b.y,
+          z: u * u * a.z + 2 * u * t * c.z + t * t * b.z
+        };
+      }
+
+      function drawOrbitalRings(dimFactor = 1) {
+        for (const g of repoGraphs) {
+          const center = g.center || { x: 0, y: 0, z: 0 };
+          for (const ring of (g.rings || [])) {
+            const segments = 72;
+            ctx.beginPath();
+            for (let s = 0; s <= segments; s++) {
+              const a = (s / segments) * Math.PI * 2;
+              const pt = orbitPos(center, ring.radius, a, ring.tiltX, ring.tiltZ);
+              const pr = project(pt.x, pt.y, pt.z);
+              if (s === 0) ctx.moveTo(pr.x, pr.y);
+              else ctx.lineTo(pr.x, pr.y);
+            }
+            ctx.strokeStyle = ring.color || 'rgba(148,163,184,0.22)';
+            ctx.globalAlpha = 0.22 * dimFactor;
+            ctx.lineWidth = 1.0;
+            ctx.stroke();
+
+            // Subtle outer harmonic halo ring
+            ctx.beginPath();
+            for (let s = 0; s <= segments; s++) {
+              const a = (s / segments) * Math.PI * 2;
+              const pt = orbitPos(center, ring.radius + 0.028, a, ring.tiltX, ring.tiltZ);
+              const pr = project(pt.x, pt.y, pt.z);
+              if (s === 0) ctx.moveTo(pr.x, pr.y);
+              else ctx.lineTo(pr.x, pr.y);
+            }
+            ctx.globalAlpha = 0.07 * dimFactor;
+            ctx.lineWidth = 0.7;
+            ctx.stroke();
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      let activeProjected = [];
+      function resize() {
+        const r = viewport.getBoundingClientRect();
+        width = r.width; height = r.height;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      function renderGraphLayer(nodeList, edgeList, pulseList, dimFactor = 1, isCosmicRepo = false) {
+        // Update live orbital angles for cosmic repo planets & moons
+        if (isCosmicRepo && orbitRunning) {
+          for (const n of nodeList) {
+            if (n.orbitRadius > 0 && n.center) {
+              n.orbitAngle += n.orbitSpeed;
+              const p = orbitPos(n.center, n.orbitRadius, n.orbitAngle, n.tiltX, n.tiltZ);
+              n.x = p.x; n.y = p.y; n.z = p.z;
+            }
+          }
+        }
+
+        if (isCosmicRepo) drawOrbitalRings(dimFactor);
+
+        const proj = nodeList.map((node, idx) => ({ ...project(node.x, node.y, node.z), node, idx }));
+
+        edgeList.forEach(e => {
+          const na = nodeList[e.a], nb = nodeList[e.b];
+          const pa = proj[e.a], pb = proj[e.b];
+          const ctrl = e.ctrl || {
+            x: (na.x + nb.x) * 0.5,
+            y: (na.y + nb.y) * 0.5 + (e.kind === 'import' ? 0.20 : 0.04),
+            z: (na.z + nb.z) * 0.5
+          };
+          const pc = project(ctrl.x, ctrl.y, ctrl.z);
+
+          if (isCosmicRepo && e.kind === 'gravity' && e.energy < 0.08) return; // keep cosmic space ultra clean
+
+          ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.quadraticCurveTo(pc.x, pc.y, pb.x, pb.y);
+          if (e.energy > 0.06) {
+            const col = COLORS[na.group] || COLORS.core;
+            ctx.strokeStyle = col;
+            ctx.globalAlpha = Math.min(0.92, (0.16 + e.energy * 0.74)) * dimFactor;
+            ctx.lineWidth = (e.kind === 'import' || e.isBridge) ? 1.65 : 1.05;
+            ctx.shadowColor = col; ctx.shadowBlur = 11 * e.energy;
+          } else {
+            ctx.strokeStyle = (isCosmicRepo && e.kind === 'import') ? COLORS.importEdge : COLORS.idleEdge;
+            ctx.globalAlpha = (isCosmicRepo && e.kind === 'hierarchy') ? 0.35 * dimFactor : dimFactor;
+            ctx.lineWidth = (isCosmicRepo && e.kind === 'import') ? 1.05 : 0.6;
+            ctx.shadowBlur = 0;
+          }
+          ctx.stroke();
+          e.energy *= (isCosmicRepo && e.kind === 'import') ? 0.978 : 0.965;
+        });
+        ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+
+        ctx.font = 'bold 12px ui-monospace, monospace';
+        for (let i = pulseList.length - 1; i >= 0; i--) {
+          const pl = pulseList[i], e = edgeList[pl.edgeIdx];
+          if (!e) { pulseList.splice(i, 1); continue; }
+          const na = nodeList[e.a], nb = nodeList[e.b];
+          const ctrl = e.ctrl || {
+            x: (na.x + nb.x) * 0.5,
+            y: (na.y + nb.y) * 0.5 + (e.kind === 'import' ? 0.20 : 0.04),
+            z: (na.z + nb.z) * 0.5
+          };
+          pl.t += pl.dir * pl.speed;
+          if (pl.t < 0 || pl.t > 1) {
+            const endN = nodeList[pl.dir > 0 ? e.b : e.a];
+            endN.energy = 1; endN.binary = pl.bits;
+            pulseList.splice(i, 1);
+            continue;
+          }
+          const col = COLORS[pl.group] || COLORS.speckit;
+          const hp = project(...Object.values(bez3(na, ctrl, nb, pl.t)));
+          ctx.save();
+          ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 14;
+          ctx.beginPath(); ctx.arc(hp.x, hp.y, 2.8, 0, Math.PI * 2); ctx.fill();
+          if (showBinary) {
+            for (let b = 0; b < 5; b++) {
+              const bt = pl.t - pl.dir * (b * 0.065);
+              if (bt < 0 || bt > 1) continue;
+              const bp = project(...Object.values(bez3(na, ctrl, nb, bt)));
+              ctx.globalAlpha = Math.max(0.15, 1 - b / 5) * dimFactor;
+              ctx.fillText(pl.bits[b % pl.bits.length], bp.x + 4, bp.y - 3);
+            }
+          }
+          ctx.restore();
+        }
+
+        [...proj].sort((a, b) => b.z - a.z).forEach(it => {
+          const n = it.node;
+          const isSel = selectedNode && selectedNode.id === n.id;
+          const isHov = hoveredNode && hoveredNode.id === n.id;
+          const col = COLORS[n.group] || COLORS.core;
+          const r = n.radius * (isSel ? 1.45 : isHov ? 1.25 : 1) * Math.max(0.65, it.scale / 340);
+
+          ctx.save();
+          ctx.globalAlpha = dimFactor * Math.max(0.35, Math.min(1, 1 - (it.z + 1.3) * 0.22));
+
+          // Central Star Corona
+          if (n.bodyType === 'star') {
+            const grad = ctx.createRadialGradient(it.x, it.y, r * 0.2, it.x, it.y, r * 3.0);
+            grad.addColorStop(0, 'rgba(254, 243, 199, 0.95)');
+            grad.addColorStop(0.35, 'rgba(245, 194, 107, 0.35)');
+            grad.addColorStop(1, 'rgba(245, 194, 107, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath(); ctx.arc(it.x, it.y, r * 3.0, 0, Math.PI * 2); ctx.fill();
+          }
+
+          if (n.energy > 0.14 || isSel || isHov || n.bodyType === 'star' || n.bodyType === 'planet') {
+            ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = n.bodyType === 'star' ? 22 : (isSel ? 18 : 11 * Math.max(0.35, n.energy));
+          } else {
+            ctx.fillStyle = COLORS.idleNode;
+          }
+          ctx.beginPath(); ctx.arc(it.x, it.y, r, 0, Math.PI * 2); ctx.fill();
+
+          // Miniature Saturn ring around Folder Planets
+          if (n.bodyType === 'planet') {
+            ctx.shadowBlur = 0;
+            ctx.strokeStyle = col;
+            ctx.lineWidth = 0.9;
+            ctx.globalAlpha = 0.55 * dimFactor;
+            ctx.beginPath();
+            ctx.ellipse(it.x, it.y, r * 2.1, r * 0.65, -0.35, 0, Math.PI * 2);
+            ctx.stroke();
+          } else if (n.isAnchor || isSel) {
+            ctx.strokeStyle = col; ctx.lineWidth = isSel ? 1.5 : 0.8;
+            ctx.beginPath(); ctx.arc(it.x, it.y, r + 4, 0, Math.PI * 2); ctx.stroke();
+          }
+
+          if (isSel || isHov || n.bodyType === 'star' || n.bodyType === 'planet' || ((n.isAnchor || n.isFile) && n.energy > 0.45)) {
+            ctx.shadowBlur = 0; ctx.globalAlpha = 0.92 * dimFactor;
+            ctx.fillStyle = col; ctx.font = n.bodyType === 'star' ? '600 13px ui-sans-serif, sans-serif' : '12px ui-sans-serif, sans-serif';
+            ctx.fillText(n.label, it.x + r + 8, it.y + 4);
+          }
+          ctx.restore();
+          n.energy = Math.max(n.bodyType === 'star' ? 0.7 : n.bodyType === 'planet' ? 0.25 : 0.06, n.energy * 0.965);
+        });
+
+        return proj;
+      }
+
+      function draw() {
+        requestAnimationFrame(draw);
+        if (!width || !height) return;
+        if (autoRotate && !isDragging) targetRotY += 0.002;
+        rotY += (targetRotY - rotY) * 0.1;
+        rotX += (targetRotX - rotX) * 0.1;
+        zoom += (targetZoom - zoom) * 0.12;
+
+        ctx.clearRect(0, 0, width, height);
+
+        // Minimalist Starfield
+        for (const s of stars) {
+          const p = project(s.x, s.y, s.z);
+          if (p.z > 2.8) continue;
+          ctx.fillStyle = `rgba(226, 232, 240, ${s.a})`;
+          ctx.beginPath(); ctx.arc(p.x, p.y, s.r, 0, Math.PI * 2); ctx.fill();
+        }
+
+        // 3D Coordinate Axes
+        if (showAxes) {
+          ctx.lineWidth = 0.7; ctx.strokeStyle = COLORS.grid;
+          for (let i = -6; i <= 6; i++) {
+            const v = (i / 6) * 1.35;
+            let p1 = project(v, -0.85, -1.35), p2 = project(v, -0.85, 1.35);
+            ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+            p1 = project(-1.35, -0.85, v); p2 = project(1.35, -0.85, v);
+            ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+          }
+          ctx.font = '12px ui-monospace, monospace';
+          [
+            { a: [-1.45, 0, 0], b: [1.45, 0, 0], lbl: '+X (Hoành)' },
+            { a: [0, -1.05, 0], b: [0, 1.15, 0], lbl: '+Y (Tung)' },
+            { a: [0, 0, -1.45], b: [0, 0, 1.45], lbl: '+Z (Cao)' }
+          ].forEach(ax => {
+            const p0 = project(...ax.a), p1 = project(...ax.b);
+            ctx.strokeStyle = COLORS.axis; ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+            ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = 'rgba(148,163,184,0.68)';
+            ctx.fillText(ax.lbl, p1.x + 6, p1.y + 4);
+          });
+        }
+
+        activeProjected = [];
+        if (viewMode === 'brain') {
+          activeProjected = renderGraphLayer(brainNodes, brainEdges, brainPulses, 1, false);
+        } else if (viewMode === 'repo') {
+          activeProjected = renderGraphLayer(repoNodes, repoEdges, repoPulses, 1, true);
+        } else {
+          // Unified Cosmic Brain Core (inside) + Orbiting Planetary Repo Rings (outside)
+          const p1 = renderGraphLayer(brainNodes, brainEdges, brainPulses, 0.88, false);
+          const p2 = renderGraphLayer(repoNodes, repoEdges, repoPulses, 1, true);
+          activeProjected = [...p2, ...p1];
+        }
+      }
+
+      // --- Interactions ---
+      function setViewMode(mode) {
+        viewMode = mode;
+        document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.view === mode));
+        updateLegend();
+      }
+
+      const hitTest = (mx, my) => activeProjected.find(it => Math.hypot(it.x - mx, it.y - my) < 18)?.node || null;
+      function selectNode(n) {
+        selectedNode = n;
+        document.getElementById('inspTitle').textContent = n.label;
+        document.getElementById('inspGroup').textContent = (n.layer || n.group || 'NODE').toUpperCase();
+        document.getElementById('inspDesc').textContent = n.desc || n.relPath || '';
+        document.getElementById('inspCoord').textContent = `XYZ: (${n.x.toFixed(2)}, ${n.y.toFixed(2)}, ${n.z.toFixed(2)})`;
+        document.getElementById('inspBin').textContent = n.binary || '01001101';
+        n.energy = 1;
+        playNeuralTone(n.group);
+
+        const isRepoItem = Boolean(n.isFile || n.isDir || n.isRoot);
+        localAnalyzeBtn.style.display = isRepoItem ? 'block' : 'none';
+        analysisBox.style.display = 'none';
+        analysisBox.textContent = '';
+      }
+
+      localAnalyzeBtn.addEventListener('click', async () => {
+        if (!selectedNode) return;
+        localAnalyzeBtn.disabled = true;
+        localAnalyzeBtn.textContent = '⏳ Local AI đang đọc & phân tích...';
+        analysisBox.style.display = 'block';
+        analysisBox.textContent = 'Đang gửi mã nguồn tới Local AI (Ollama / LM Studio)...';
+
+        try {
+          const res = await fetch('/local/analyze', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ nodeId: selectedNode.id })
+          });
+          const data = await res.json();
+          if (!data.ok) throw new Error(data.error);
+          analysisBox.textContent = `[${data.engine} · ${data.model}]\n${data.analysis}`;
+          playNeuralTone('local');
+        } catch (err) {
+          analysisBox.textContent = `Lỗi: ${err.message}`;
+        } finally {
+          localAnalyzeBtn.disabled = false;
+          localAnalyzeBtn.textContent = '✦ Phân tích tệp này bằng Local AI (0 API)';
+        }
+      });
+
+      // --- Local AI Chatbot ---
+      const chatHistory = [];
+      const chatMessages = document.getElementById('chatMessages');
+      const chatInput = document.getElementById('chatInput');
+      const chatSendBtn = document.getElementById('chatSendBtn');
+
+      function appendChatBubble(role, text, meta = '') {
+        const el = document.createElement('div');
+        el.className = 'card-item';
+        if (role === 'user') {
+          el.style.borderColor = 'rgba(96, 165, 250, 0.35)';
+          el.style.background = 'rgba(96, 165, 250, 0.08)';
+        } else {
+          el.style.borderColor = 'rgba(74, 222, 128, 0.30)';
+          el.style.background = 'rgba(74, 222, 128, 0.06)';
+        }
+        el.innerHTML = `
+          <div class="card-head mono" style="font-size:10px;color:var(--muted)">
+            <span>${role === 'user' ? 'BẠN' : 'LOCAL AI'}</span>
+            <span>${meta}</span>
+          </div>
+          <div class="card-msg" style="color:var(--fg);white-space:pre-wrap"></div>
+        `;
+        el.querySelector('.card-msg').textContent = text;
+        chatMessages.appendChild(el);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+
+      async function sendLocalChat() {
+        const msg = chatInput.value.trim();
+        if (!msg) return;
+        chatInput.value = '';
+        appendChatBubble('user', msg);
+        chatHistory.push({ role: 'user', content: msg });
+        chatSendBtn.disabled = true;
+        chatSendBtn.textContent = '...';
+        playNeuralTone('local');
+
+        try {
+          const res = await fetch('/local/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: msg, history: chatHistory })
+          });
+          const data = await res.json();
+          if (!data.ok) throw new Error(data.error);
+          appendChatBubble('assistant', data.reply, `${data.engine} · ${data.model}`);
+          chatHistory.push({ role: 'assistant', content: data.reply });
+          playNeuralTone('speckit');
+        } catch (err) {
+          const hint = err.message === 'Failed to fetch'
+            ? 'Không kết nối được server Node.js (8787). Hãy kiểm tra cửa sổ PowerShell xem `node server/index.mjs` còn đang chạy không!'
+            : `Lỗi: ${err.message}`;
+          appendChatBubble('assistant', hint, 'ERROR');
+        } finally {
+          chatSendBtn.disabled = false;
+          chatSendBtn.textContent = 'Gửi';
+        }
+      }
+
+      chatSendBtn.addEventListener('click', sendLocalChat);
+      chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendLocalChat(); });
+
+      const bootOllamaBtn = document.getElementById('bootOllamaBtn');
+      const bootStatus = document.getElementById('bootStatus');
+      bootOllamaBtn.addEventListener('click', async () => {
+        bootOllamaBtn.disabled = true;
+        bootOllamaBtn.textContent = '⏳ Đang bật...';
+        bootStatus.textContent = 'Đang khởi động Ollama ngầm & nạp model Qwen...';
+        try {
+          const res = await fetch('/local/boot', { method: 'POST' });
+          const data = await res.json();
+          bootStatus.textContent = data.ok ? `✓ ${data.message}` : `✕ ${data.error}`;
+          if (data.ok) playNeuralTone('local');
+        } catch (err) {
+          bootStatus.textContent = `✕ Lỗi: ${err.message}`;
+        } finally {
+          bootOllamaBtn.disabled = false;
+          bootOllamaBtn.textContent = '⚡ Bật Ollama & Qwen';
+        }
+      });
+
+      // --- Multi-AI Roundtable Council ---
+      const councilTopicInput = document.getElementById('councilTopicInput');
+      const councilStartBtn = document.getElementById('councilStartBtn');
+      const councilStatus = document.getElementById('councilStatus');
+      const councilOutput = document.getElementById('councilOutput');
+      let councilRound = 0;
+
+      async function startCouncil(topicOverride) {
+        const topic = (topicOverride || councilTopicInput.value).trim();
+        if (!topic) return;
+        councilRound++;
+        councilStartBtn.disabled = true;
+        councilStartBtn.textContent = 'Đang họp...';
+        councilStatus.textContent = `Vòng họp #${councilRound}: 4 AI đang nghiên cứu, phản biện chéo & phân giao nhiệm vụ...`;
+        playNeuralTone('antigravity');
+
+        try {
+          let data;
+          if (IS_CLOUD) {
+            data = {
+              ok: true,
+              savedPath: 'specs/council/latest-roundtable.md',
+              proposals: [
+                { member: 'claude', name: 'Claude', engine: 'cloud-sim', text: 'Tách kiến trúc thành lõi trung tâm rõ ràng, chuẩn hóa schema NeuralEvent và đảm bảo zero-dependency.' },
+                { member: 'chatgpt', name: 'ChatGPT', engine: 'cloud-sim', text: 'Kiểm thử các edge-case kết nối WebSocket, timeout khi nạp model local và bảo vệ đầu vào.' },
+                { member: 'antigravity', name: 'Gemini / Antigravity', engine: 'cloud-sim', text: 'Hợp nhất Não AI ở lõi (0,0,0) cùng 3 vành đai hành tinh Repo quay bao quanh theo chuẩn Spec-Kit.' },
+                { member: 'local', name: 'Local AI (Qwen)', engine: 'cloud-sim', text: 'Tối ưu xử lý cục bộ 0 API key, giữ model nóng trong RAM để phản hồi nhanh và bảo mật mã nguồn.' }
+              ],
+              critiques: [
+                { name: 'ChatGPT (Phản biện)', engine: 'cloud-sim', text: 'Cần cơ chế fallback mượt khi chạy trên Cloudflare Pages / GitHub Pages không có server Node cục bộ.' },
+                { name: 'Gemini / Antigravity (Chốt & Tối ưu)', engine: 'cloud-sim', text: 'Chốt phương án kiến trúc lai: chạy tĩnh tức thì trên Cloudflare/GitHub Pages và tự nối WebSocket khi chạy local.' }
+              ],
+              assignments: [
+                { owner: 'Claude', source: 'claude', task: 'Triển khai lõi kiến trúc cho: ' + topic },
+                { owner: 'ChatGPT', source: 'chatgpt', task: 'Viết bộ test & kiểm định edge-cases cho: ' + topic },
+                { owner: 'Antigravity', source: 'antigravity', task: 'Đồng bộ Spec-Kit, Repo 3D & xuất bản Cloudflare/GitHub' },
+                { owner: 'Local AI', source: 'local', task: 'Giám sát tốc độ & đề xuất cải tiến vòng lặp tiếp theo' }
+              ]
+            };
+            handleNeuralEvent({ source: 'claude', eventType: 'think', fromNode: 'hr_bus', toNode: 'cl_think', tag: 'CLAUDE:RESEARCH', summary: 'Nghiên cứu: ' + topic, binary: '0100001101001100', channel: 'council' });
+            handleNeuralEvent({ source: 'chatgpt', eventType: 'think', fromNode: 'cl_think', toNode: 'gp_reason', tag: 'CHATGPT:DEBATE', summary: 'Phản biện chéo phương án', binary: '0100011101010000', channel: 'council' });
+            handleNeuralEvent({ source: 'antigravity', eventType: 'tool', fromNode: 'gp_reason', toNode: 'ag_think', tag: 'ANTIGRAVITY:SYNTH', summary: 'Chốt phương án & phân giao nhiệm vụ', binary: '0100000101000111', channel: 'council' });
+            handleNeuralEvent({ source: 'local', eventType: 'response', fromNode: 'ag_think', toNode: 'lc_infer', tag: 'LOCAL:VERIFY', summary: 'Hoàn tất vòng cải tiến', binary: '0100110001000011', channel: 'council' });
+            traceFullRepoFlow();
+          } else {
+            const res = await fetch('/council/start', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ topic })
+            });
+            data = await res.json();
+            if (!data.ok) throw new Error(data.error);
+          }
+
+          councilStatus.textContent = `✓ Xong vòng #${councilRound}${data.savedPath ? ' · Đã lưu ' + data.savedPath : ''}`;
+          playNeuralTone('speckit');
+
+          const parts = [];
+          parts.push(`<div class="sec-label" style="margin:2px 0"><span>1. Nghiên cứu & Đề xuất (4 AI)</span></div>`);
+          for (const p of (data.proposals || [])) {
+            const col = COLORS[p.member] || COLORS.speckit;
+            parts.push(`
+              <div class="card-item">
+                <div class="card-head mono">
+                  <span style="display:flex;align-items:center;gap:6px;font-weight:600">
+                    <span class="swatch" style="background:${col};box-shadow:0 0 6px ${col}"></span>${p.name}
+                  </span>
+                  <span style="font-size:10px;color:var(--muted)">${p.engine}</span>
+                </div>
+                <div class="card-msg" style="color:var(--fg);white-space:pre-wrap"></div>
+              </div>
+            `);
+          }
+
+          parts.push(`<div class="sec-label" style="margin:4px 0 2px"><span>2. Phản biện & Chốt phương án tối ưu</span></div>`);
+          for (const c of (data.critiques || [])) {
+            parts.push(`
+              <div class="card-item" style="border-color:rgba(96,165,250,0.35)">
+                <div class="card-head mono"><span style="font-weight:600;color:var(--antigravity)">${c.name}</span><span style="font-size:10px;color:var(--muted)">${c.engine}</span></div>
+                <div class="card-msg" style="color:var(--fg);white-space:pre-wrap"></div>
+              </div>
+            `);
+          }
+
+          parts.push(`<div class="sec-label" style="margin:4px 0 2px"><span>3. Giao & Nhận nhiệm vụ</span></div>`);
+          for (const a of (data.assignments || [])) {
+            const col = COLORS[a.source] || COLORS.speckit;
+            parts.push(`
+              <div class="task-row">
+                <span class="swatch" style="background:${col};margin-top:4px"></span>
+                <span><strong>${a.owner}:</strong> ${a.task}</span>
+              </div>
+            `);
+          }
+
+          parts.push(`<button id="councilNextRoundBtn" class="accent" style="width:100%;margin-top:4px">↻ Chạy vòng cải tiến tiếp theo (#${councilRound + 1})</button>`);
+          councilOutput.innerHTML = parts.join('');
+
+          // Safely populate text content to avoid HTML injection
+          const propMsgs = councilOutput.querySelectorAll('.card-item .card-msg');
+          const allTexts = [...(data.proposals || []).map(x => x.text), ...(data.critiques || []).map(x => x.text)];
+          propMsgs.forEach((el, idx) => { if (allTexts[idx] !== undefined) el.textContent = allTexts[idx]; });
+
+          document.getElementById('councilNextRoundBtn')?.addEventListener('click', () => {
+            startCouncil(`Cải tiến vòng #${councilRound + 1} tối ưu quy trình cho: ${topic}`);
+          });
+        } catch (err) {
+          councilStatus.textContent = `✕ Lỗi: ${err.message}`;
+        } finally {
+          councilStartBtn.disabled = false;
+          councilStartBtn.textContent = '▶ Họp';
+        }
+      }
+
+      councilStartBtn.addEventListener('click', () => startCouncil());
+      councilTopicInput.addEventListener('keydown', e => { if (e.key === 'Enter') startCouncil(); });
+
+      canvas.addEventListener('pointerdown', e => { isDragging = true; dragMoved = false; lastX = e.clientX; lastY = e.clientY; });
+      canvas.addEventListener('pointermove', e => {
+        const r = canvas.getBoundingClientRect();
+        if (isDragging) {
+          const dx = e.clientX - lastX, dy = e.clientY - lastY;
+          if (Math.abs(dx) + Math.abs(dy) > 3) dragMoved = true;
+          targetRotY += dx * 0.008;
+          targetRotX = Math.max(-1.35, Math.min(1.35, targetRotX + dy * 0.008));
+          lastX = e.clientX; lastY = e.clientY;
+        } else {
+          hoveredNode = hitTest(e.clientX - r.left, e.clientY - r.top);
+          canvas.style.cursor = hoveredNode ? 'pointer' : 'grab';
+        }
+      });
+      canvas.addEventListener('pointerup', e => {
+        isDragging = false;
+        if (!dragMoved) {
+          const r = canvas.getBoundingClientRect();
+          const hit = hitTest(e.clientX - r.left, e.clientY - r.top);
+          if (hit) {
+            selectNode(hit);
+            if (hit.isFile || hit.isDir || hit.isRoot) fireRepoFlowFromNode(hit.id, '01010010');
+          }
+        }
+      });
+      canvas.addEventListener('wheel', e => { e.preventDefault(); targetZoom = Math.max(0.42, Math.min(2.2, targetZoom - e.deltaY * 0.001)); }, { passive: false });
+
+      document.querySelectorAll('.view-btn').forEach(btn => btn.addEventListener('click', () => setViewMode(btn.dataset.view)));
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      }));
+
+      document.getElementById('addRepoBtn').addEventListener('click', async () => {
+        const input = document.getElementById('repoPathInput');
+        const status = document.getElementById('repoAddStatus');
+        const p = input.value.trim();
+        if (!p) return;
+        status.textContent = 'Đang quét thành hệ hành tinh mới...';
+        try {
+          const res = await fetch('/repos/add', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: p })
+          });
+          const data = await res.json();
+          if (!data.ok) throw new Error(data.error);
+          status.textContent = `Đã thêm! Tổng ${data.repos.length} hệ hành tinh Repo.`;
+          input.value = '';
+        } catch (err) {
+          status.textContent = `Lỗi: ${err.message}`;
+        }
+      });
+
+      document.getElementById('traceFlowBtn').addEventListener('click', () => {
+        if (viewMode === 'brain') setViewMode('hybrid');
+        traceFullRepoFlow();
+        playNeuralTone('antigravity');
+      });
+
+      document.querySelectorAll('.cam-btn').forEach(btn => btn.addEventListener('click', () => {
+        autoRotate = false; document.getElementById('autoRotateBtn').textContent = 'Tự xoay: Tắt';
+        const m = btn.dataset.cam;
+        if (m === 'iso') { targetRotY = 0.45; targetRotX = 0.34; }
+        if (m === 'xy')  { targetRotY = 0; targetRotX = 0; }
+        if (m === 'xz')  { targetRotY = 0; targetRotX = 1.35; }
+        if (m === 'yz')  { targetRotY = Math.PI / 2; targetRotX = 0; }
+      }));
+
+      document.querySelectorAll('.test-btn').forEach(btn => btn.addEventListener('click', () => {
+        const payload = {
+          type: 'emit',
+          source: btn.dataset.src,
+          eventType: btn.dataset.type,
+          summary: `Xung kiểm tra (${btn.dataset.src} → ${btn.dataset.type})`,
+          channel: 'ui-test'
+        };
+        if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload));
+        playNeuralTone(btn.dataset.src);
+      }));
+
+      document.getElementById('orbitToggleBtn').addEventListener('click', e => {
+        orbitRunning = !orbitRunning;
+        e.target.textContent = orbitRunning ? 'Quỹ đạo: Quay' : 'Quỹ đạo: Dừng';
+        e.target.classList.toggle('active', orbitRunning);
+      });
+      document.getElementById('soundBtn').addEventListener('click', e => {
+        soundEnabled = !soundEnabled;
+        e.target.textContent = soundEnabled ? '🔊 Âm thanh: Bật' : '🔊 Âm thanh: Tắt';
+        e.target.classList.toggle('active', soundEnabled);
+        if (soundEnabled) playNeuralTone('speckit');
+      });
+      document.getElementById('modeBtn').addEventListener('click', e => {
+        demoMode = !demoMode;
+        e.target.textContent = demoMode ? 'Chế độ: Live + Demo' : 'Chế độ: Live WS';
+      });
+      document.getElementById('autoRotateBtn').addEventListener('click', e => {
+        autoRotate = !autoRotate;
+        e.target.textContent = autoRotate ? 'Tự xoay: Bật' : 'Tự xoay: Tắt';
+        e.target.classList.toggle('active', autoRotate);
+      });
+      document.getElementById('axesBtn').addEventListener('click', e => { showAxes = !showAxes; e.target.classList.toggle('active', showAxes); });
+      document.getElementById('binaryBtn').addEventListener('click', e => { showBinary = !showBinary; e.target.classList.toggle('active', showBinary); });
+
+      window.addEventListener('resize', resize);
+      resize();
+      updateLegend();
+      renderJobsPanel();
+      renderLocalPanel();
+      requestAnimationFrame(draw);
+    })();
+  </script>
+</body>
+</html>

@@ -131,6 +131,26 @@
       font-size: 12px; color: var(--muted); line-height: 1.35;
     }
     .task-row.done { opacity: 0.65; }
+    .seat-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .avatar-seat {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      padding: 6px 4px; border-radius: 8px; border: 1px solid var(--border);
+      background: rgba(20, 26, 36, 0.5); cursor: pointer; transition: all 0.18s ease;
+    }
+    .avatar-seat:hover { border-color: #46546b; }
+    .avatar-seat.selected { background: rgba(96, 165, 250, 0.12); border-color: var(--antigravity); }
+    .avatar-ring {
+      width: 32px; height: 32px; border-radius: 50%; display: flex;
+      align-items: center; justify-content: center; border: 1.5px solid var(--border);
+      background: rgba(8, 10, 14, 0.9); transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .avatar-seat.speaking .avatar-ring { animation: pulseRing 1.2s infinite ease-in-out; }
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+    .seat-name { font-size: 10.5px; font-weight: 600; color: var(--fg); }
+    .seat-state { font-size: 9.5px; color: var(--muted); font-family: ui-monospace, monospace; }
     @media (max-width: 860px) { aside { display: none; } }
   </style>
 </head>
@@ -208,7 +228,8 @@
 
         <!-- TAB 0: Multi-AI Roundtable Council -->
         <div id="tab-council" class="tab-pane active">
-          <div class="sec-label"><span>Hội nghị Bàn tròn 4 AI</span><span class="mono">5 VÒNG</span></div>
+          <div class="sec-label"><span>Hội nghị Bàn tròn 4 AI</span><span id="councilFilterReset" class="mono" style="cursor:pointer">TẤT CẢ</span></div>
+          <div id="councilSeats" class="seat-bar"></div>
           <div id="councilAttachChips" style="display:flex;flex-wrap:wrap;gap:5px"></div>
           <div style="display:flex;gap:5px;align-items:center">
             <input id="councilFileInput" type="file" multiple accept="image/*,video/*,audio/*,.pdf,.md,.txt,.json,.js,.mjs,.ts,.tsx,.py,.html,.css,.csv,.doc,.docx" style="display:none" />
@@ -351,7 +372,7 @@
       let serverState = { specTasks: [], localModels: [], channels: {} };
       
       const IS_CLOUD = !['localhost', '127.0.0.1'].includes(location.hostname);
-      const PRELOADED_REPOS = [{"id":"repo_0","name":"neural-harness-3d","rootPath":"github.com/vtvcab17-max/neural-harness-3d","center":{"x":0,"y":0,"z":0},"rings":[{"ring":1,"name":"Vành đai Lõi (Core / Entry)","radius":0.92,"tiltX":0.16,"tiltZ":0.08,"color":"#60a5fa"},{"ring":2,"name":"Vành đai Giao diện & Spec","radius":1.22,"tiltX":-0.2,"tiltZ":0.12,"color":"#5eead4"},{"ring":3,"name":"Vành đai Kiểm thử & Cấu hình","radius":1.5,"tiltX":0.25,"tiltZ":-0.14,"color":"#4ade80"}],"fileCount":22,"importCount":10,"nodes":[{"id":"repo_0:root","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".","label":"neural-harness-3d","layer":"root","isRoot":true,"bodyType":"star","center":{"x":0,"y":0,"z":0},"orbitRadius":0,"orbitAngle":0,"orbitSpeed":0,"tiltX":0,"tiltZ":0,"x":0,"y":0,"z":0,"size":0},{"id":"repo_0:dir:.claude","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".claude","label":".claude/","layer":"config","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.5,"orbitAngle":0,"orbitSpeed":0.0014,"tiltX":0.25,"tiltZ":-0.14,"x":1.4853239943189558,"y":-0.20931467196635473,"z":0,"size":0},{"id":"repo_0:dir:.specify","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".specify","label":".specify/","layer":"spec","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":0.6981317007977318,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":0.9278533570631924,"y":0.26767660762089807,"z":0.7685690765431707,"size":0},{"id":"repo_0:dir:bin","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bin","label":"bin/","layer":"entry","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":1.3962634015954636,"orbitSpeed":0.0032,"tiltX":0.16,"tiltZ":0.08,"x":0.15924537581115772,"y":-0.13157910296570077,"z":0.8944507560412177,"size":0},{"id":"repo_0:dir:bridge","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bridge","label":"bridge/","layer":"ui","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":2.0943951023931953,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":-0.6056132678708582,"y":0.13687983220783928,"z":1.035490315648925,"size":0},{"id":"repo_0:dir:docs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"docs","label":"docs/","layer":"spec","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":2.792526803190927,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":-1.1381806377365704,"y":-0.054343393073627774,"z":0.40894706393479036,"size":0},{"id":"repo_0:dir:public","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"public","label":"public/","layer":"ui","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":3.490658503988659,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":-1.1381806377365706,"y":-0.22013874077640516,"z":-0.4089470639347901,"size":0},{"id":"repo_0:dir:server","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server","label":"server/","layer":"core","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":4.1887902047863905,"orbitSpeed":0.0032,"tiltX":0.16,"tiltZ":0.08,"x":-0.45852878489920534,"y":0.0901749658504303,"z":-0.7865667941754002,"size":0},{"id":"repo_0:dir:specs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs","label":"specs/","layer":"spec","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":4.886921905584122,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":0.21032728067337772,"y":-0.21333321454727036,"z":-1.1775161404779608,"size":0},{"id":"repo_0:dir:tests","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"tests","label":"tests/","layer":"test","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.5,"orbitAngle":5.585053606381854,"orbitSpeed":0.0014,"tiltX":0.25,"tiltZ":-0.14,"x":1.1378241920793202,"y":0.07819795807120353,"z":-0.9342073493204726,"size":0},{"id":"repo_0:file:bin/harness-emit.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bin/harness-emit.mjs","label":"harness-emit.mjs","layer":"entry","isFile":true,"bodyType":"moon","ext":".mjs","size":1090,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":0.45,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":0.7763956349722441,"y":0.002301787305178625,"z":0.3714395138512995},{"id":"repo_0:file:bin/harness-hook.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bin/harness-hook.mjs","label":"harness-hook.mjs","layer":"entry","isFile":true,"bodyType":"moon","ext":".mjs","size":1721,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":0.933321946706122,"orbitSpeed":0.003104,"tiltX":0.16,"tiltZ":0.08,"x":0.5458030902707284,"y":-0.0740284431916771,"z":0.7298703277055989},{"id":"repo_0:file:bin/install-claude-hooks.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bin/install-claude-hooks.mjs","label":"install-claude-hooks.mjs","layer":"entry","isFile":true,"bodyType":"moon","ext":".mjs","size":2024,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.9750000000000001,"orbitAngle":1.416643893412244,"orbitSpeed":0.0034879999999999998,"tiltX":0.16,"tiltZ":0.08,"x":0.14922527479948253,"y":-0.14152973452526643,"z":0.951132746119137},{"id":"repo_0:file:bridge/web-ai-observer.user.js","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bridge/web-ai-observer.user.js","label":"web-ai-observer.user.js","layer":"core","isFile":true,"bodyType":"moon","ext":".js","size":2499,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":1.8999658401183661,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":-0.2787232146856756,"y":-0.15275692031433627,"z":0.8081039042457667},{"id":"repo_0:file:docs/index.html","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"docs/index.html","label":"index.html","layer":"entry","isFile":true,"bodyType":"moon","ext":".html","size":90689,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":2.3832877868244884,"orbitSpeed":0.003104,"tiltX":0.16,"tiltZ":0.08,"x":-0.6657863473128651,"y":-0.15417369977302972,"z":0.6245954246605822},{"id":"repo_0:file:public/index.html","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"public/index.html","label":"index.html","layer":"entry","isFile":true,"bodyType":"moon","ext":".html","size":76723,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.9750000000000001,"orbitAngle":2.8666097335306104,"orbitSpeed":0.0034879999999999998,"tiltX":0.16,"tiltZ":0.08,"x":-0.9353679096610279,"y":-0.11716773692554808,"z":0.2613607587197748},{"id":"repo_0:file:server/council.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/council.mjs","label":"council.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":12572,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":3.3499316802367325,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":-0.8435883769888501,"y":-0.03912741142661261,"z":-0.1766271900129994},{"id":"repo_0:file:server/index.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/index.mjs","label":"index.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":6909,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":3.833253626942854,"orbitSpeed":0.003104,"tiltX":0.16,"tiltZ":0.08,"x":-0.7063064423995491,"y":0.03686127128503335,"z":-0.579297009723098},{"id":"repo_0:file:server/local-ai.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/local-ai.mjs","label":"local-ai.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":9565,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.9750000000000001,"orbitAngle":4.316575573648977,"orbitSpeed":0.0034879999999999998,"tiltX":0.16,"tiltZ":0.08,"x":-0.3747175600952846,"y":0.1132837144411973,"z":-0.8881256297089488},{"id":"repo_0:file:server/normalizer.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/normalizer.mjs","label":"normalizer.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":4422,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":4.799897520355098,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":0.07535652975725161,"y":0.14332434375364012,"z":-0.8506840144997528},{"id":"repo_0:file:server/repo-scanner.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/repo-scanner.mjs","label":"repo-scanner.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":10895,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":5.283219467061221,"orbitSpeed":0.003104,"tiltX":0.16,"tiltZ":0.08,"x":0.4955146796932869,"y":0.1630599703144073,"z":-0.7642485015282979},{"id":"repo_0:file:server/watchers.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/watchers.mjs","label":"watchers.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":11321,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.9750000000000001,"orbitAngle":5.766541413767342,"orbitSpeed":0.0034879999999999998,"tiltX":0.16,"tiltZ":0.08,"x":0.8450334882065075,"y":0.14447742265701594,"z":-0.4754641888293451},{"id":"repo_0:file:server/ws-server.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/ws-server.mjs","label":"ws-server.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":12490,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":6.249863360473465,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":0.8617548288538514,"y":0.07367909261828565,"z":-0.028450064095143134},{"id":"repo_0:file:.specify/memory/constitution.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".specify/memory/constitution.md","label":"constitution.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":1889,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.165,"orbitAngle":0.9,"orbitSpeed":0.001785,"tiltX":-0.2,"tiltZ":0.12,"x":0.7189678024962374,"y":0.26799349446408066,"z":0.8943850900517412},{"id":"repo_0:file:README.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"README.md","label":"README.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":10403,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":1.9471975511965978,"orbitSpeed":0.0020369999999999997,"tiltX":-0.2,"tiltZ":0.12,"x":-0.44521782819991834,"y":0.17172457144200431,"z":1.111975741681342},{"id":"repo_0:file:specs/001-neural-harness/plan.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs/001-neural-harness/plan.md","label":"plan.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":3259,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.275,"orbitAngle":2.994395102393195,"orbitSpeed":0.0022889999999999994,"tiltX":-0.2,"tiltZ":0.12,"x":-1.2521422981392745,"y":-0.11383134829607408,"z":0.18327232795640663},{"id":"repo_0:file:specs/001-neural-harness/spec.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs/001-neural-harness/spec.md","label":"spec.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":2375,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.165,"orbitAngle":4.0415926535897935,"orbitSpeed":0.001785,"tiltX":-0.2,"tiltZ":0.12,"x":-0.7189678024962373,"y":-0.26799349446408066,"z":-0.8943850900517413},{"id":"repo_0:file:specs/001-neural-harness/tasks.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs/001-neural-harness/tasks.md","label":"tasks.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":1398,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":5.088790204786391,"orbitSpeed":0.0020369999999999997,"tiltX":-0.2,"tiltZ":0.12,"x":0.4452178281999182,"y":-0.17172457144200437,"z":-1.1119757416813423},{"id":"repo_0:file:specs/council/latest-roundtable.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs/council/latest-roundtable.md","label":"latest-roundtable.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":2330,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.275,"orbitAngle":6.135987755982989,"orbitSpeed":0.0022889999999999994,"tiltX":-0.2,"tiltZ":0.12,"x":1.2521422981392747,"y":0.1138313482960743,"z":-0.18327232795640572},{"id":"repo_0:file:.claude/settings.json","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".claude/settings.json","label":"settings.json","layer":"config","isFile":true,"bodyType":"moon","ext":".json","size":826,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.445,"orbitAngle":1.35,"orbitSpeed":0.0011899999999999999,"tiltX":0.25,"tiltZ":-0.14,"x":0.3133683713895595,"y":-0.39298031732151056,"z":1.3660892458418745},{"id":"repo_0:file:package.json","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"package.json","label":"package.json","layer":"config","isFile":true,"bodyType":"moon","ext":".json","size":443,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.5,"orbitAngle":3.4443951023931954,"orbitSpeed":0.001358,"tiltX":0.25,"tiltZ":-0.14,"x":-1.4177485234124065,"y":0.310454235448291,"z":-0.43338918407258653},{"id":"repo_0:file:tests/harness.test.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"tests/harness.test.mjs","label":"harness.test.mjs","layer":"test","isFile":true,"bodyType":"moon","ext":".mjs","size":3396,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.555,"orbitAngle":5.538790204786391,"orbitSpeed":0.0015259999999999998,"tiltX":0.25,"tiltZ":-0.14,"x":1.1325092328158914,"y":0.10105821658869646,"z":-1.020802077990621}],"edges":[{"from":"repo_0:root","to":"repo_0:dir:.claude","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:.specify","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:bin","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:bridge","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:docs","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:public","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:server","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:specs","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:tests","kind":"gravity"},{"from":"repo_0:dir:bin","to":"repo_0:file:bin/harness-emit.mjs","kind":"hierarchy"},{"from":"repo_0:dir:bin","to":"repo_0:file:bin/harness-hook.mjs","kind":"hierarchy"},{"from":"repo_0:dir:bin","to":"repo_0:file:bin/install-claude-hooks.mjs","kind":"hierarchy"},{"from":"repo_0:dir:bridge","to":"repo_0:file:bridge/web-ai-observer.user.js","kind":"hierarchy"},{"from":"repo_0:dir:docs","to":"repo_0:file:docs/index.html","kind":"hierarchy"},{"from":"repo_0:dir:public","to":"repo_0:file:public/index.html","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/council.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/index.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/local-ai.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/normalizer.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/repo-scanner.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/watchers.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/ws-server.mjs","kind":"hierarchy"},{"from":"repo_0:dir:.specify","to":"repo_0:file:.specify/memory/constitution.md","kind":"hierarchy"},{"from":"repo_0:root","to":"repo_0:file:README.md","kind":"hierarchy"},{"from":"repo_0:dir:specs","to":"repo_0:file:specs/001-neural-harness/plan.md","kind":"hierarchy"},{"from":"repo_0:dir:specs","to":"repo_0:file:specs/001-neural-harness/spec.md","kind":"hierarchy"},{"from":"repo_0:dir:specs","to":"repo_0:file:specs/001-neural-harness/tasks.md","kind":"hierarchy"},{"from":"repo_0:dir:specs","to":"repo_0:file:specs/council/latest-roundtable.md","kind":"hierarchy"},{"from":"repo_0:dir:.claude","to":"repo_0:file:.claude/settings.json","kind":"hierarchy"},{"from":"repo_0:root","to":"repo_0:file:package.json","kind":"hierarchy"},{"from":"repo_0:dir:tests","to":"repo_0:file:tests/harness.test.mjs","kind":"hierarchy"},{"from":"repo_0:file:server/council.mjs","to":"repo_0:file:server/local-ai.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/ws-server.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/watchers.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/repo-scanner.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/local-ai.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/council.mjs","kind":"import"},{"from":"repo_0:file:server/ws-server.mjs","to":"repo_0:file:server/normalizer.mjs","kind":"import"},{"from":"repo_0:file:tests/harness.test.mjs","to":"repo_0:file:server/normalizer.mjs","kind":"import"},{"from":"repo_0:file:tests/harness.test.mjs","to":"repo_0:file:server/ws-server.mjs","kind":"import"},{"from":"repo_0:file:tests/harness.test.mjs","to":"repo_0:file:server/repo-scanner.mjs","kind":"import"}]}];
+      const PRELOADED_REPOS = [{"id":"repo_0","name":"neural-harness-3d","rootPath":"github.com/vtvcab17-max/neural-harness-3d","center":{"x":0,"y":0,"z":0},"rings":[{"ring":1,"name":"Vành đai Lõi (Core / Entry)","radius":0.92,"tiltX":0.16,"tiltZ":0.08,"color":"#60a5fa"},{"ring":2,"name":"Vành đai Giao diện & Spec","radius":1.22,"tiltX":-0.2,"tiltZ":0.12,"color":"#5eead4"},{"ring":3,"name":"Vành đai Kiểm thử & Cấu hình","radius":1.5,"tiltX":0.25,"tiltZ":-0.14,"color":"#4ade80"}],"fileCount":22,"importCount":10,"nodes":[{"id":"repo_0:root","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".","label":"neural-harness-3d","layer":"root","isRoot":true,"bodyType":"star","center":{"x":0,"y":0,"z":0},"orbitRadius":0,"orbitAngle":0,"orbitSpeed":0,"tiltX":0,"tiltZ":0,"x":0,"y":0,"z":0,"size":0},{"id":"repo_0:dir:.claude","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".claude","label":".claude/","layer":"config","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.5,"orbitAngle":0,"orbitSpeed":0.0014,"tiltX":0.25,"tiltZ":-0.14,"x":1.4853239943189558,"y":-0.20931467196635473,"z":0,"size":0},{"id":"repo_0:dir:.specify","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".specify","label":".specify/","layer":"spec","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":0.6981317007977318,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":0.9278533570631924,"y":0.26767660762089807,"z":0.7685690765431707,"size":0},{"id":"repo_0:dir:bin","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bin","label":"bin/","layer":"entry","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":1.3962634015954636,"orbitSpeed":0.0032,"tiltX":0.16,"tiltZ":0.08,"x":0.15924537581115772,"y":-0.13157910296570077,"z":0.8944507560412177,"size":0},{"id":"repo_0:dir:bridge","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bridge","label":"bridge/","layer":"ui","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":2.0943951023931953,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":-0.6056132678708582,"y":0.13687983220783928,"z":1.035490315648925,"size":0},{"id":"repo_0:dir:docs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"docs","label":"docs/","layer":"spec","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":2.792526803190927,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":-1.1381806377365704,"y":-0.054343393073627774,"z":0.40894706393479036,"size":0},{"id":"repo_0:dir:public","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"public","label":"public/","layer":"ui","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":3.490658503988659,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":-1.1381806377365706,"y":-0.22013874077640516,"z":-0.4089470639347901,"size":0},{"id":"repo_0:dir:server","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server","label":"server/","layer":"core","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":4.1887902047863905,"orbitSpeed":0.0032,"tiltX":0.16,"tiltZ":0.08,"x":-0.45852878489920534,"y":0.0901749658504303,"z":-0.7865667941754002,"size":0},{"id":"repo_0:dir:specs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs","label":"specs/","layer":"spec","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":4.886921905584122,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":0.21032728067337772,"y":-0.21333321454727036,"z":-1.1775161404779608,"size":0},{"id":"repo_0:dir:tests","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"tests","label":"tests/","layer":"test","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.5,"orbitAngle":5.585053606381854,"orbitSpeed":0.0014,"tiltX":0.25,"tiltZ":-0.14,"x":1.1378241920793202,"y":0.07819795807120353,"z":-0.9342073493204726,"size":0},{"id":"repo_0:file:bin/harness-emit.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bin/harness-emit.mjs","label":"harness-emit.mjs","layer":"entry","isFile":true,"bodyType":"moon","ext":".mjs","size":1090,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":0.45,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":0.7763956349722441,"y":0.002301787305178625,"z":0.3714395138512995},{"id":"repo_0:file:bin/harness-hook.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bin/harness-hook.mjs","label":"harness-hook.mjs","layer":"entry","isFile":true,"bodyType":"moon","ext":".mjs","size":1721,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":0.933321946706122,"orbitSpeed":0.003104,"tiltX":0.16,"tiltZ":0.08,"x":0.5458030902707284,"y":-0.0740284431916771,"z":0.7298703277055989},{"id":"repo_0:file:bin/install-claude-hooks.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bin/install-claude-hooks.mjs","label":"install-claude-hooks.mjs","layer":"entry","isFile":true,"bodyType":"moon","ext":".mjs","size":2024,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.9750000000000001,"orbitAngle":1.416643893412244,"orbitSpeed":0.0034879999999999998,"tiltX":0.16,"tiltZ":0.08,"x":0.14922527479948253,"y":-0.14152973452526643,"z":0.951132746119137},{"id":"repo_0:file:bridge/web-ai-observer.user.js","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bridge/web-ai-observer.user.js","label":"web-ai-observer.user.js","layer":"core","isFile":true,"bodyType":"moon","ext":".js","size":2499,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":1.8999658401183661,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":-0.2787232146856756,"y":-0.15275692031433627,"z":0.8081039042457667},{"id":"repo_0:file:docs/index.html","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"docs/index.html","label":"index.html","layer":"entry","isFile":true,"bodyType":"moon","ext":".html","size":99308,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":2.3832877868244884,"orbitSpeed":0.003104,"tiltX":0.16,"tiltZ":0.08,"x":-0.6657863473128651,"y":-0.15417369977302972,"z":0.6245954246605822},{"id":"repo_0:file:public/index.html","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"public/index.html","label":"index.html","layer":"entry","isFile":true,"bodyType":"moon","ext":".html","size":82843,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.9750000000000001,"orbitAngle":2.8666097335306104,"orbitSpeed":0.0034879999999999998,"tiltX":0.16,"tiltZ":0.08,"x":-0.9353679096610279,"y":-0.11716773692554808,"z":0.2613607587197748},{"id":"repo_0:file:server/council.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/council.mjs","label":"council.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":12572,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":3.3499316802367325,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":-0.8435883769888501,"y":-0.03912741142661261,"z":-0.1766271900129994},{"id":"repo_0:file:server/index.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/index.mjs","label":"index.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":7123,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":3.833253626942854,"orbitSpeed":0.003104,"tiltX":0.16,"tiltZ":0.08,"x":-0.7063064423995491,"y":0.03686127128503335,"z":-0.579297009723098},{"id":"repo_0:file:server/local-ai.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/local-ai.mjs","label":"local-ai.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":9565,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.9750000000000001,"orbitAngle":4.316575573648977,"orbitSpeed":0.0034879999999999998,"tiltX":0.16,"tiltZ":0.08,"x":-0.3747175600952846,"y":0.1132837144411973,"z":-0.8881256297089488},{"id":"repo_0:file:server/normalizer.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/normalizer.mjs","label":"normalizer.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":4422,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":4.799897520355098,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":0.07535652975725161,"y":0.14332434375364012,"z":-0.8506840144997528},{"id":"repo_0:file:server/repo-scanner.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/repo-scanner.mjs","label":"repo-scanner.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":10895,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":5.283219467061221,"orbitSpeed":0.003104,"tiltX":0.16,"tiltZ":0.08,"x":0.4955146796932869,"y":0.1630599703144073,"z":-0.7642485015282979},{"id":"repo_0:file:server/watchers.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/watchers.mjs","label":"watchers.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":11321,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.9750000000000001,"orbitAngle":5.766541413767342,"orbitSpeed":0.0034879999999999998,"tiltX":0.16,"tiltZ":0.08,"x":0.8450334882065075,"y":0.14447742265701594,"z":-0.4754641888293451},{"id":"repo_0:file:server/ws-server.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/ws-server.mjs","label":"ws-server.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":12490,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":6.249863360473465,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":0.8617548288538514,"y":0.07367909261828565,"z":-0.028450064095143134},{"id":"repo_0:file:.specify/memory/constitution.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".specify/memory/constitution.md","label":"constitution.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":1889,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.165,"orbitAngle":0.9,"orbitSpeed":0.001785,"tiltX":-0.2,"tiltZ":0.12,"x":0.7189678024962374,"y":0.26799349446408066,"z":0.8943850900517412},{"id":"repo_0:file:README.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"README.md","label":"README.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":10403,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":1.9471975511965978,"orbitSpeed":0.0020369999999999997,"tiltX":-0.2,"tiltZ":0.12,"x":-0.44521782819991834,"y":0.17172457144200431,"z":1.111975741681342},{"id":"repo_0:file:specs/001-neural-harness/plan.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs/001-neural-harness/plan.md","label":"plan.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":3259,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.275,"orbitAngle":2.994395102393195,"orbitSpeed":0.0022889999999999994,"tiltX":-0.2,"tiltZ":0.12,"x":-1.2521422981392745,"y":-0.11383134829607408,"z":0.18327232795640663},{"id":"repo_0:file:specs/001-neural-harness/spec.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs/001-neural-harness/spec.md","label":"spec.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":2375,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.165,"orbitAngle":4.0415926535897935,"orbitSpeed":0.001785,"tiltX":-0.2,"tiltZ":0.12,"x":-0.7189678024962373,"y":-0.26799349446408066,"z":-0.8943850900517413},{"id":"repo_0:file:specs/001-neural-harness/tasks.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs/001-neural-harness/tasks.md","label":"tasks.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":1398,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":5.088790204786391,"orbitSpeed":0.0020369999999999997,"tiltX":-0.2,"tiltZ":0.12,"x":0.4452178281999182,"y":-0.17172457144200437,"z":-1.1119757416813423},{"id":"repo_0:file:specs/council/latest-roundtable.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs/council/latest-roundtable.md","label":"latest-roundtable.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":2330,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.275,"orbitAngle":6.135987755982989,"orbitSpeed":0.0022889999999999994,"tiltX":-0.2,"tiltZ":0.12,"x":1.2521422981392747,"y":0.1138313482960743,"z":-0.18327232795640572},{"id":"repo_0:file:.claude/settings.json","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".claude/settings.json","label":"settings.json","layer":"config","isFile":true,"bodyType":"moon","ext":".json","size":826,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.445,"orbitAngle":1.35,"orbitSpeed":0.0011899999999999999,"tiltX":0.25,"tiltZ":-0.14,"x":0.3133683713895595,"y":-0.39298031732151056,"z":1.3660892458418745},{"id":"repo_0:file:package.json","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"package.json","label":"package.json","layer":"config","isFile":true,"bodyType":"moon","ext":".json","size":443,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.5,"orbitAngle":3.4443951023931954,"orbitSpeed":0.001358,"tiltX":0.25,"tiltZ":-0.14,"x":-1.4177485234124065,"y":0.310454235448291,"z":-0.43338918407258653},{"id":"repo_0:file:tests/harness.test.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"tests/harness.test.mjs","label":"harness.test.mjs","layer":"test","isFile":true,"bodyType":"moon","ext":".mjs","size":3396,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.555,"orbitAngle":5.538790204786391,"orbitSpeed":0.0015259999999999998,"tiltX":0.25,"tiltZ":-0.14,"x":1.1325092328158914,"y":0.10105821658869646,"z":-1.020802077990621}],"edges":[{"from":"repo_0:root","to":"repo_0:dir:.claude","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:.specify","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:bin","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:bridge","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:docs","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:public","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:server","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:specs","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:tests","kind":"gravity"},{"from":"repo_0:dir:bin","to":"repo_0:file:bin/harness-emit.mjs","kind":"hierarchy"},{"from":"repo_0:dir:bin","to":"repo_0:file:bin/harness-hook.mjs","kind":"hierarchy"},{"from":"repo_0:dir:bin","to":"repo_0:file:bin/install-claude-hooks.mjs","kind":"hierarchy"},{"from":"repo_0:dir:bridge","to":"repo_0:file:bridge/web-ai-observer.user.js","kind":"hierarchy"},{"from":"repo_0:dir:docs","to":"repo_0:file:docs/index.html","kind":"hierarchy"},{"from":"repo_0:dir:public","to":"repo_0:file:public/index.html","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/council.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/index.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/local-ai.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/normalizer.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/repo-scanner.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/watchers.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/ws-server.mjs","kind":"hierarchy"},{"from":"repo_0:dir:.specify","to":"repo_0:file:.specify/memory/constitution.md","kind":"hierarchy"},{"from":"repo_0:root","to":"repo_0:file:README.md","kind":"hierarchy"},{"from":"repo_0:dir:specs","to":"repo_0:file:specs/001-neural-harness/plan.md","kind":"hierarchy"},{"from":"repo_0:dir:specs","to":"repo_0:file:specs/001-neural-harness/spec.md","kind":"hierarchy"},{"from":"repo_0:dir:specs","to":"repo_0:file:specs/001-neural-harness/tasks.md","kind":"hierarchy"},{"from":"repo_0:dir:specs","to":"repo_0:file:specs/council/latest-roundtable.md","kind":"hierarchy"},{"from":"repo_0:dir:.claude","to":"repo_0:file:.claude/settings.json","kind":"hierarchy"},{"from":"repo_0:root","to":"repo_0:file:package.json","kind":"hierarchy"},{"from":"repo_0:dir:tests","to":"repo_0:file:tests/harness.test.mjs","kind":"hierarchy"},{"from":"repo_0:file:server/council.mjs","to":"repo_0:file:server/local-ai.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/ws-server.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/watchers.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/repo-scanner.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/local-ai.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/council.mjs","kind":"import"},{"from":"repo_0:file:server/ws-server.mjs","to":"repo_0:file:server/normalizer.mjs","kind":"import"},{"from":"repo_0:file:tests/harness.test.mjs","to":"repo_0:file:server/normalizer.mjs","kind":"import"},{"from":"repo_0:file:tests/harness.test.mjs","to":"repo_0:file:server/ws-server.mjs","kind":"import"},{"from":"repo_0:file:tests/harness.test.mjs","to":"repo_0:file:server/repo-scanner.mjs","kind":"import"}]}];
 
       let repoGraphs = [];
 
@@ -772,7 +793,7 @@
               { done: true, title: 'T01 — Spec-Kit Constitution, /specify, /plan, /tasks' },
               { done: true, title: 'T02 — Unified 3D Cosmic Neural Brain + Planetary Repo Rings' },
               { done: true, title: 'T03 — Multimodal Attachments (+ File/Image/Video/Doc)' },
-              { done: true, title: 'T04 — 5-Phase Multi-AI Roundtable + Approve & Execute' }
+              { done: true, title: 'T04 — 5-Phase Roundtable + 4 AI Avatars + Approve & Execute' }
             ],
             localModels: [
               { engine: 'Ollama', name: 'qwen2.5-coder:7b (Cloud Demo)', status: 'READY' }
@@ -1275,7 +1296,75 @@
         }
       });
 
-      // --- Multi-AI Roundtable Council + Approve & Execute ---
+      // --- Bespoke Geometric SVG Avatars & Multi-AI Roundtable Council ---
+      const COUNCIL_MEMBERS = [
+        {
+          id: 'claude', name: 'Claude', color: '#f5c26b',
+          svg: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f5c26b" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></svg>`
+        },
+        {
+          id: 'chatgpt', name: 'ChatGPT', color: '#5eead4',
+          svg: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="1.8"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"/><circle cx="12" cy="12" r="3"/></svg>`
+        },
+        {
+          id: 'antigravity', name: 'Antigravity', color: '#60a5fa',
+          svg: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="1.8"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2Z"/></svg>`
+        },
+        {
+          id: 'local', name: 'Local AI', color: '#4ade80',
+          svg: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="1.8"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>`
+        }
+      ];
+
+      function avatarBadge(memberId, size = 24) {
+        const m = COUNCIL_MEMBERS.find(x => x.id === memberId) || COUNCIL_MEMBERS[2];
+        return `<span style="width:${size}px;height:${size}px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;border:1px solid ${m.color}66;background:rgba(8,10,14,0.9);flex-shrink:0;box-shadow:0 0 8px ${m.color}33">${m.svg}</span>`;
+      }
+
+      const councilSeatsEl = document.getElementById('councilSeats');
+      const councilFilterReset = document.getElementById('councilFilterReset');
+      const seatStates = { claude: 'IDLE', chatgpt: 'IDLE', antigravity: 'IDLE', local: 'IDLE' };
+      let speakerFilter = 'all';
+
+      function applySpeakerFilter() {
+        councilFilterReset.textContent = speakerFilter === 'all' ? 'TẤT CẢ' : `LỌC: ${speakerFilter.toUpperCase()} ×`;
+        councilOutput.querySelectorAll('[data-speaker]').forEach(el => {
+          el.style.display = (speakerFilter === 'all' || el.dataset.speaker === speakerFilter) ? '' : 'none';
+        });
+      }
+
+      function renderCouncilSeats(speakingSet = new Set()) {
+        councilSeatsEl.innerHTML = COUNCIL_MEMBERS.map(m => {
+          const isSpeaking = speakingSet.has(m.id);
+          const isSelected = speakerFilter === m.id;
+          return `
+            <div class="avatar-seat ${isSpeaking ? 'speaking' : ''} ${isSelected ? 'selected' : ''}" data-seat="${m.id}" title="Bấm để lọc riêng lời phát biểu của ${m.name}">
+              <div class="avatar-ring" style="border-color:${isSpeaking ? m.color : m.color + '55'};box-shadow:${isSpeaking ? '0 0 12px ' + m.color : 'none'}">
+                ${m.svg}
+              </div>
+              <span class="seat-name">${m.name}</span>
+              <span class="seat-state" style="color:${isSpeaking ? m.color : 'var(--muted)'}">${seatStates[m.id]}</span>
+            </div>
+          `;
+        }).join('');
+
+        councilSeatsEl.querySelectorAll('.avatar-seat').forEach(el => {
+          el.addEventListener('click', () => {
+            const id = el.dataset.seat;
+            speakerFilter = speakerFilter === id ? 'all' : id;
+            renderCouncilSeats(speakingSet);
+            applySpeakerFilter();
+          });
+        });
+      }
+
+      councilFilterReset.addEventListener('click', () => {
+        speakerFilter = 'all';
+        renderCouncilSeats();
+        applySpeakerFilter();
+      });
+      renderCouncilSeats();
+
       const councilTopicInput = document.getElementById('councilTopicInput');
       const councilStartBtn = document.getElementById('councilStartBtn');
       const councilStatus = document.getElementById('councilStatus');
@@ -1291,6 +1380,8 @@
         councilStartBtn.disabled = true;
         councilStartBtn.textContent = 'Đang họp...';
         councilStatus.textContent = `Vòng #${councilRound}: 4 AI đang nghiên cứu, phản biện chéo & lập kế hoạch...`;
+        ['claude', 'chatgpt', 'antigravity', 'local'].forEach(k => { seatStates[k] = 'NGHĨ'; });
+        renderCouncilSeats(new Set(['claude', 'chatgpt', 'antigravity', 'local']));
         playNeuralTone('antigravity');
 
         try {
@@ -1307,8 +1398,8 @@
                 { member: 'local', name: 'Local AI (Qwen)', engine: 'cloud-sim', text: 'Tối ưu xử lý cục bộ 0 API, phản hồi nhanh và bảo mật tuyệt đối.' }
               ],
               critiques: [
-                { name: 'ChatGPT (Phản biện)', engine: 'cloud-sim', text: 'Cần xác thực định dạng tệp đính kèm và xử lý mượt khi chạy song song 4 agent.' },
-                { name: 'Gemini / Antigravity (Chốt & Tối ưu)', engine: 'cloud-sim', text: 'Chốt phương án hợp nhất: triển khai theo 4 tác vụ độc lập, chờ người dùng bấm Duyệt để thực thi.' }
+                { member: 'chatgpt', name: 'ChatGPT (Phản biện)', engine: 'cloud-sim', text: 'Cần xác thực định dạng tệp đính kèm và xử lý mượt khi chạy song song 4 agent.' },
+                { member: 'antigravity', name: 'Gemini / Antigravity (Chốt & Tối ưu)', engine: 'cloud-sim', text: 'Chốt phương án hợp nhất: triển khai theo 4 tác vụ độc lập, chờ người dùng bấm Duyệt để thực thi.' }
               ],
               assignments: [
                 { owner: 'Claude', source: 'claude', task: 'Thiết kế & viết mã cốt lõi cho: ' + effectiveTopic },
@@ -1330,18 +1421,19 @@
             if (!data.ok) throw new Error(data.error);
           }
 
-          councilStatus.textContent = `Hoàn tất nghị luận vòng #${councilRound} — chờ bạn duyệt thực thi`;
+          ['claude', 'chatgpt', 'antigravity', 'local'].forEach(k => { seatStates[k] = 'XONG'; });
+          renderCouncilSeats();
+          councilStatus.textContent = `Hoàn tất nghị luận vòng #${councilRound} — bấm Avatar để lọc từng AI, hoặc bấm Duyệt`;
           playNeuralTone('speckit');
 
           const parts = [];
           parts.push(`<div class="sec-label" style="margin:2px 0"><span>1. Nghiên cứu & Đề xuất (4 AI)</span></div>`);
           for (const p of (data.proposals || [])) {
-            const col = COLORS[p.member] || COLORS.speckit;
             parts.push(`
-              <div class="card-item">
+              <div class="card-item" data-speaker="${p.member}">
                 <div class="card-head mono">
-                  <span style="display:flex;align-items:center;gap:6px;font-weight:600">
-                    <span class="swatch" style="background:${col};box-shadow:0 0 6px ${col}"></span>${p.name}
+                  <span style="display:flex;align-items:center;gap:7px;font-weight:600">
+                    ${avatarBadge(p.member, 22)}<span>${p.name}</span>
                   </span>
                   <span style="font-size:10px;color:var(--muted)">${p.engine}</span>
                 </div>
@@ -1352,9 +1444,15 @@
 
           parts.push(`<div class="sec-label" style="margin:4px 0 2px"><span>2. Phản biện & Chốt phương án tối ưu</span></div>`);
           for (const c of (data.critiques || [])) {
+            const spk = c.member || (c.name.toLowerCase().includes('chatgpt') ? 'chatgpt' : 'antigravity');
             parts.push(`
-              <div class="card-item" style="border-color:rgba(96,165,250,0.35)">
-                <div class="card-head mono"><span style="font-weight:600;color:var(--antigravity)">${c.name}</span><span style="font-size:10px;color:var(--muted)">${c.engine}</span></div>
+              <div class="card-item" data-speaker="${spk}" style="border-color:rgba(96,165,250,0.35)">
+                <div class="card-head mono">
+                  <span style="display:flex;align-items:center;gap:7px;font-weight:600;color:var(--antigravity)">
+                    ${avatarBadge(spk, 22)}<span>${c.name}</span>
+                  </span>
+                  <span style="font-size:10px;color:var(--muted)">${c.engine}</span>
+                </div>
                 <div class="card-msg" style="color:var(--fg);white-space:pre-wrap"></div>
               </div>
             `);
@@ -1362,10 +1460,9 @@
 
           parts.push(`<div class="sec-label" style="margin:4px 0 2px"><span>3. Phân công nhiệm vụ (chờ duyệt)</span></div>`);
           for (const a of (data.assignments || [])) {
-            const col = COLORS[a.source] || COLORS.speckit;
             parts.push(`
-              <div class="task-row">
-                <span class="swatch" style="background:${col};margin-top:4px"></span>
+              <div class="task-row" data-speaker="${a.source}" style="align-items:center">
+                ${avatarBadge(a.source, 20)}
                 <span><strong>${a.owner}:</strong> ${a.task}</span>
               </div>
             `);
@@ -1383,6 +1480,7 @@
           const propMsgs = councilOutput.querySelectorAll('.card-item .card-msg');
           const allTexts = [...(data.proposals || []).map(x => x.text), ...(data.critiques || []).map(x => x.text)];
           propMsgs.forEach((el, idx) => { if (allTexts[idx] !== undefined) el.textContent = allTexts[idx]; });
+          applySpeakerFilter();
 
           document.getElementById('councilApproveBtn')?.addEventListener('click', async e => {
             const btn = e.target;
@@ -1390,6 +1488,8 @@
             btn.disabled = true;
             btn.textContent = 'Đang thực thi...';
             councilStatus.textContent = 'Đã duyệt — Agent Harness đang phát lệnh thực thi tới 4 AI...';
+            ['claude', 'chatgpt', 'antigravity', 'local'].forEach(k => { seatStates[k] = 'CHẠY'; });
+            renderCouncilSeats(new Set(['claude', 'chatgpt', 'antigravity', 'local']));
             playNeuralTone('local');
             traceFullRepoFlow();
 
@@ -1420,16 +1520,24 @@
                 if (!exData.ok) throw new Error(exData.error);
               }
 
+              ['claude', 'chatgpt', 'antigravity', 'local'].forEach(k => { seatStates[k] = 'XONG'; });
+              renderCouncilSeats();
               councilStatus.textContent = `Đã thực thi xong 4/4 nhiệm vụ${exData.reportPath ? ' · ' + exData.reportPath : ''}`;
               btn.textContent = 'Đã duyệt & Hoàn tất';
               execBox.innerHTML = `<div class="sec-label" style="margin:2px 0"><span>4. Kết quả thực thi</span></div>` +
                 (exData.results || []).map(r => `
-                  <div class="card-item" style="border-color:rgba(74,222,128,0.35)">
-                    <div class="card-head mono"><span style="font-weight:600;color:var(--local)">${r.owner}</span><span class="status-pill run">${r.engine}</span></div>
+                  <div class="card-item" data-speaker="${r.source}" style="border-color:rgba(74,222,128,0.35)">
+                    <div class="card-head mono">
+                      <span style="display:flex;align-items:center;gap:7px;font-weight:600;color:var(--local)">
+                        ${avatarBadge(r.source, 22)}<span>${r.owner}</span>
+                      </span>
+                      <span class="status-pill run">${r.engine}</span>
+                    </div>
                     <div class="card-msg exec-text" style="color:var(--fg);white-space:pre-wrap"></div>
                   </div>
                 `).join('');
               execBox.querySelectorAll('.exec-text').forEach((el, i) => { el.textContent = exData.results[i]?.output || ''; });
+              applySpeakerFilter();
               playNeuralTone('speckit');
             } catch (err) {
               councilStatus.textContent = `ERR · ${err.message}`;

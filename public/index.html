@@ -131,6 +131,26 @@
       font-size: 12px; color: var(--muted); line-height: 1.35;
     }
     .task-row.done { opacity: 0.65; }
+    .seat-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .avatar-seat {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+      padding: 6px 4px; border-radius: 8px; border: 1px solid var(--border);
+      background: rgba(20, 26, 36, 0.5); cursor: pointer; transition: all 0.18s ease;
+    }
+    .avatar-seat:hover { border-color: #46546b; }
+    .avatar-seat.selected { background: rgba(96, 165, 250, 0.12); border-color: var(--antigravity); }
+    .avatar-ring {
+      width: 32px; height: 32px; border-radius: 50%; display: flex;
+      align-items: center; justify-content: center; border: 1.5px solid var(--border);
+      background: rgba(8, 10, 14, 0.9); transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+    .avatar-seat.speaking .avatar-ring { animation: pulseRing 1.2s infinite ease-in-out; }
+    @keyframes pulseRing {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
+    }
+    .seat-name { font-size: 10.5px; font-weight: 600; color: var(--fg); }
+    .seat-state { font-size: 9.5px; color: var(--muted); font-family: ui-monospace, monospace; }
     @media (max-width: 860px) { aside { display: none; } }
   </style>
 </head>
@@ -208,7 +228,8 @@
 
         <!-- TAB 0: Multi-AI Roundtable Council -->
         <div id="tab-council" class="tab-pane active">
-          <div class="sec-label"><span>Hội nghị Bàn tròn 4 AI</span><span class="mono">5 VÒNG</span></div>
+          <div class="sec-label"><span>Hội nghị Bàn tròn 4 AI</span><span id="councilFilterReset" class="mono" style="cursor:pointer">TẤT CẢ</span></div>
+          <div id="councilSeats" class="seat-bar"></div>
           <div id="councilAttachChips" style="display:flex;flex-wrap:wrap;gap:5px"></div>
           <div style="display:flex;gap:5px;align-items:center">
             <input id="councilFileInput" type="file" multiple accept="image/*,video/*,audio/*,.pdf,.md,.txt,.json,.js,.mjs,.ts,.tsx,.py,.html,.css,.csv,.doc,.docx" style="display:none" />
@@ -1249,7 +1270,75 @@
         }
       });
 
-      // --- Multi-AI Roundtable Council + Approve & Execute ---
+      // --- Bespoke Geometric SVG Avatars & Multi-AI Roundtable Council ---
+      const COUNCIL_MEMBERS = [
+        {
+          id: 'claude', name: 'Claude', color: '#f5c26b',
+          svg: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f5c26b" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v18M3 12h18M5.6 5.6l12.8 12.8M18.4 5.6L5.6 18.4"/></svg>`
+        },
+        {
+          id: 'chatgpt', name: 'ChatGPT', color: '#5eead4',
+          svg: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5eead4" stroke-width="1.8"><polygon points="12 2 21 7 21 17 12 22 3 17 3 7 12 2"/><circle cx="12" cy="12" r="3"/></svg>`
+        },
+        {
+          id: 'antigravity', name: 'Antigravity', color: '#60a5fa',
+          svg: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="1.8"><path d="M12 2L14.8 9.2L22 12L14.8 14.8L12 22L9.2 14.8L2 12L9.2 9.2Z"/></svg>`
+        },
+        {
+          id: 'local', name: 'Local AI', color: '#4ade80',
+          svg: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="1.8"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>`
+        }
+      ];
+
+      function avatarBadge(memberId, size = 24) {
+        const m = COUNCIL_MEMBERS.find(x => x.id === memberId) || COUNCIL_MEMBERS[2];
+        return `<span style="width:${size}px;height:${size}px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;border:1px solid ${m.color}66;background:rgba(8,10,14,0.9);flex-shrink:0;box-shadow:0 0 8px ${m.color}33">${m.svg}</span>`;
+      }
+
+      const councilSeatsEl = document.getElementById('councilSeats');
+      const councilFilterReset = document.getElementById('councilFilterReset');
+      const seatStates = { claude: 'IDLE', chatgpt: 'IDLE', antigravity: 'IDLE', local: 'IDLE' };
+      let speakerFilter = 'all';
+
+      function applySpeakerFilter() {
+        councilFilterReset.textContent = speakerFilter === 'all' ? 'TẤT CẢ' : `LỌC: ${speakerFilter.toUpperCase()} ×`;
+        councilOutput.querySelectorAll('[data-speaker]').forEach(el => {
+          el.style.display = (speakerFilter === 'all' || el.dataset.speaker === speakerFilter) ? '' : 'none';
+        });
+      }
+
+      function renderCouncilSeats(speakingSet = new Set()) {
+        councilSeatsEl.innerHTML = COUNCIL_MEMBERS.map(m => {
+          const isSpeaking = speakingSet.has(m.id);
+          const isSelected = speakerFilter === m.id;
+          return `
+            <div class="avatar-seat ${isSpeaking ? 'speaking' : ''} ${isSelected ? 'selected' : ''}" data-seat="${m.id}" title="Bấm để lọc riêng lời phát biểu của ${m.name}">
+              <div class="avatar-ring" style="border-color:${isSpeaking ? m.color : m.color + '55'};box-shadow:${isSpeaking ? '0 0 12px ' + m.color : 'none'}">
+                ${m.svg}
+              </div>
+              <span class="seat-name">${m.name}</span>
+              <span class="seat-state" style="color:${isSpeaking ? m.color : 'var(--muted)'}">${seatStates[m.id]}</span>
+            </div>
+          `;
+        }).join('');
+
+        councilSeatsEl.querySelectorAll('.avatar-seat').forEach(el => {
+          el.addEventListener('click', () => {
+            const id = el.dataset.seat;
+            speakerFilter = speakerFilter === id ? 'all' : id;
+            renderCouncilSeats(speakingSet);
+            applySpeakerFilter();
+          });
+        });
+      }
+
+      councilFilterReset.addEventListener('click', () => {
+        speakerFilter = 'all';
+        renderCouncilSeats();
+        applySpeakerFilter();
+      });
+      renderCouncilSeats();
+
       const councilTopicInput = document.getElementById('councilTopicInput');
       const councilStartBtn = document.getElementById('councilStartBtn');
       const councilStatus = document.getElementById('councilStatus');
@@ -1265,6 +1354,8 @@
         councilStartBtn.disabled = true;
         councilStartBtn.textContent = 'Đang họp...';
         councilStatus.textContent = `Vòng #${councilRound}: 4 AI đang nghiên cứu, phản biện chéo & lập kế hoạch...`;
+        ['claude', 'chatgpt', 'antigravity', 'local'].forEach(k => { seatStates[k] = 'NGHĨ'; });
+        renderCouncilSeats(new Set(['claude', 'chatgpt', 'antigravity', 'local']));
         playNeuralTone('antigravity');
 
         try {
@@ -1276,18 +1367,19 @@
           const data = await res.json();
           if (!data.ok) throw new Error(data.error);
 
-          councilStatus.textContent = `Hoàn tất nghị luận vòng #${councilRound} — chờ bạn duyệt thực thi`;
+          ['claude', 'chatgpt', 'antigravity', 'local'].forEach(k => { seatStates[k] = 'XONG'; });
+          renderCouncilSeats();
+          councilStatus.textContent = `Hoàn tất nghị luận vòng #${councilRound} — bấm Avatar để lọc từng AI, hoặc bấm Duyệt`;
           playNeuralTone('speckit');
 
           const parts = [];
           parts.push(`<div class="sec-label" style="margin:2px 0"><span>1. Nghiên cứu & Đề xuất (4 AI)</span></div>`);
           for (const p of (data.proposals || [])) {
-            const col = COLORS[p.member] || COLORS.speckit;
             parts.push(`
-              <div class="card-item">
+              <div class="card-item" data-speaker="${p.member}">
                 <div class="card-head mono">
-                  <span style="display:flex;align-items:center;gap:6px;font-weight:600">
-                    <span class="swatch" style="background:${col};box-shadow:0 0 6px ${col}"></span>${p.name}
+                  <span style="display:flex;align-items:center;gap:7px;font-weight:600">
+                    ${avatarBadge(p.member, 22)}<span>${p.name}</span>
                   </span>
                   <span style="font-size:10px;color:var(--muted)">${p.engine}</span>
                 </div>
@@ -1298,9 +1390,15 @@
 
           parts.push(`<div class="sec-label" style="margin:4px 0 2px"><span>2. Phản biện & Chốt phương án tối ưu</span></div>`);
           for (const c of (data.critiques || [])) {
+            const spk = c.member || (c.name.toLowerCase().includes('chatgpt') ? 'chatgpt' : 'antigravity');
             parts.push(`
-              <div class="card-item" style="border-color:rgba(96,165,250,0.35)">
-                <div class="card-head mono"><span style="font-weight:600;color:var(--antigravity)">${c.name}</span><span style="font-size:10px;color:var(--muted)">${c.engine}</span></div>
+              <div class="card-item" data-speaker="${spk}" style="border-color:rgba(96,165,250,0.35)">
+                <div class="card-head mono">
+                  <span style="display:flex;align-items:center;gap:7px;font-weight:600;color:var(--antigravity)">
+                    ${avatarBadge(spk, 22)}<span>${c.name}</span>
+                  </span>
+                  <span style="font-size:10px;color:var(--muted)">${c.engine}</span>
+                </div>
                 <div class="card-msg" style="color:var(--fg);white-space:pre-wrap"></div>
               </div>
             `);
@@ -1308,10 +1406,9 @@
 
           parts.push(`<div class="sec-label" style="margin:4px 0 2px"><span>3. Phân công nhiệm vụ (chờ duyệt)</span></div>`);
           for (const a of (data.assignments || [])) {
-            const col = COLORS[a.source] || COLORS.speckit;
             parts.push(`
-              <div class="task-row">
-                <span class="swatch" style="background:${col};margin-top:4px"></span>
+              <div class="task-row" data-speaker="${a.source}" style="align-items:center">
+                ${avatarBadge(a.source, 20)}
                 <span><strong>${a.owner}:</strong> ${a.task}</span>
               </div>
             `);
@@ -1329,6 +1426,7 @@
           const propMsgs = councilOutput.querySelectorAll('.card-item .card-msg');
           const allTexts = [...(data.proposals || []).map(x => x.text), ...(data.critiques || []).map(x => x.text)];
           propMsgs.forEach((el, idx) => { if (allTexts[idx] !== undefined) el.textContent = allTexts[idx]; });
+          applySpeakerFilter();
 
           document.getElementById('councilApproveBtn')?.addEventListener('click', async e => {
             const btn = e.target;
@@ -1336,6 +1434,8 @@
             btn.disabled = true;
             btn.textContent = 'Đang thực thi...';
             councilStatus.textContent = 'Đã duyệt — Agent Harness đang phát lệnh thực thi tới 4 AI...';
+            ['claude', 'chatgpt', 'antigravity', 'local'].forEach(k => { seatStates[k] = 'CHẠY'; });
+            renderCouncilSeats(new Set(['claude', 'chatgpt', 'antigravity', 'local']));
             playNeuralTone('local');
             traceFullRepoFlow();
 
@@ -1348,16 +1448,24 @@
               const exData = await exRes.json();
               if (!exData.ok) throw new Error(exData.error);
 
+              ['claude', 'chatgpt', 'antigravity', 'local'].forEach(k => { seatStates[k] = 'XONG'; });
+              renderCouncilSeats();
               councilStatus.textContent = `Đã thực thi xong 4/4 nhiệm vụ${exData.reportPath ? ' · ' + exData.reportPath : ''}`;
               btn.textContent = 'Đã duyệt & Hoàn tất';
               execBox.innerHTML = `<div class="sec-label" style="margin:2px 0"><span>4. Kết quả thực thi</span></div>` +
                 (exData.results || []).map(r => `
-                  <div class="card-item" style="border-color:rgba(74,222,128,0.35)">
-                    <div class="card-head mono"><span style="font-weight:600;color:var(--local)">${r.owner}</span><span class="status-pill run">${r.engine}</span></div>
+                  <div class="card-item" data-speaker="${r.source}" style="border-color:rgba(74,222,128,0.35)">
+                    <div class="card-head mono">
+                      <span style="display:flex;align-items:center;gap:7px;font-weight:600;color:var(--local)">
+                        ${avatarBadge(r.source, 22)}<span>${r.owner}</span>
+                      </span>
+                      <span class="status-pill run">${r.engine}</span>
+                    </div>
                     <div class="card-msg exec-text" style="color:var(--fg);white-space:pre-wrap"></div>
                   </div>
                 `).join('');
               execBox.querySelectorAll('.exec-text').forEach((el, i) => { el.textContent = exData.results[i]?.output || ''; });
+              applySpeakerFilter();
               playNeuralTone('speckit');
             } catch (err) {
               councilStatus.textContent = `ERR · ${err.message}`;

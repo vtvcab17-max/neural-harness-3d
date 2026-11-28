@@ -207,7 +207,11 @@
 
         <!-- TAB 1: Local AI Chatbot & Models -->
         <div id="tab-local" class="tab-pane active">
-          <div class="sec-label"><span>Chatbot Local AI (Ollama / LM Studio · 0 API)</span></div>
+          <div class="sec-label">
+            <span>Chatbot Local AI (0 API)</span>
+            <button id="bootOllamaBtn" class="accent" style="padding:2px 7px;font-size:11px">⚡ Bật Ollama & Qwen</button>
+          </div>
+          <div id="bootStatus" class="mono" style="font-size:10.5px;color:var(--muted)"></div>
           <div id="chatMessages" style="flex:1;min-height:170px;max-height:290px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px;user-select:text">
             <div class="card-item">
               <div class="card-msg" style="color:var(--fg)">Xin chào! Tôi là <strong>Local AI Chatbot</strong> gắn trực tiếp vào Não 3D & Hệ hành tinh Repo. Bạn có thể hỏi về cấu trúc repo, luồng dữ liệu, hoặc nhờ giải thích bất kỳ tệp nào (không tốn API).</div>
@@ -1129,6 +1133,25 @@
 
       chatSendBtn.addEventListener('click', sendLocalChat);
       chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendLocalChat(); });
+
+      const bootOllamaBtn = document.getElementById('bootOllamaBtn');
+      const bootStatus = document.getElementById('bootStatus');
+      bootOllamaBtn.addEventListener('click', async () => {
+        bootOllamaBtn.disabled = true;
+        bootOllamaBtn.textContent = '⏳ Đang bật...';
+        bootStatus.textContent = 'Đang khởi động Ollama ngầm & nạp model Qwen...';
+        try {
+          const res = await fetch('/local/boot', { method: 'POST' });
+          const data = await res.json();
+          bootStatus.textContent = data.ok ? `✓ ${data.message}` : `✕ ${data.error}`;
+          if (data.ok) playNeuralTone('local');
+        } catch (err) {
+          bootStatus.textContent = `✕ Lỗi: ${err.message}`;
+        } finally {
+          bootOllamaBtn.disabled = false;
+          bootOllamaBtn.textContent = '⚡ Bật Ollama & Qwen';
+        }
+      });
 
       canvas.addEventListener('pointerdown', e => { isDragging = true; dragMoved = false; lastX = e.clientX; lastY = e.clientY; });
       canvas.addEventListener('pointermove', e => {

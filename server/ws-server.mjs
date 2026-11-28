@@ -72,7 +72,7 @@ function parseWsFrames(buffer) {
   return { frames, remaining: buffer.subarray(offset) };
 }
 
-export function createHarnessServer({ publicDir, historyLimit = 40, getState, getRepos, onAddRepo, onLocalAnalyze, onLocalChat } = {}) {
+export function createHarnessServer({ publicDir, historyLimit = 40, getState, getRepos, onAddRepo, onLocalAnalyze, onLocalChat, onLocalBoot } = {}) {
   const clients = new Set();
   const history = [];
   const activeJobs = new Map(); // source -> latest event
@@ -226,6 +226,21 @@ export function createHarnessServer({ publicDir, historyLimit = 40, getState, ge
           res.end(JSON.stringify({ ok: false, error: err.message }));
         }
       });
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/local/boot') {
+      (async () => {
+        try {
+          if (!onLocalBoot) throw new Error('Auto-boot chưa được cấu hình');
+          const result = await onLocalBoot();
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify(result));
+        } catch (err) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: err.message }));
+        }
+      })();
       return;
     }
 

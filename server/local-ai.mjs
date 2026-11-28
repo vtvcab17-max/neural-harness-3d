@@ -1,5 +1,91 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawn } from 'node:child_process';
+
+async function isOllamaUp() {
+  try {
+    const res = await fetch('http://127.0.0.1:11434/api/tags', { signal: AbortSignal.timeout(1000) });
+    return res.ok ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Automatically start `ollama serve` in the background if not running,
+ * and optionally warm up a preferred Qwen (or first available) local model.
+ */
+export async function ensureOllamaReady({ preferredModel = '' } = {}) {
+  let tags = await isOllamaUp();
+  let startedDaemon = false;
+
+  if (!tags) {
+    try {
+      const child = spawn('ollama', ['serve'], {
+        detached: true,
+        stdio: 'ignore',
+        windowsHide: true
+      });
+      child.unref();
+      startedDaemon = true;
+
+      // Wait up to 5 seconds for Ollama to come online
+      for (let i = 0; i < 10; i++) {
+        await new Promise(r => setTimeout(r, 500));
+        tags = await isOllamaUp();
+        if (tags) break;
+      }
+    } catch (err) {
+      return {
+        ok: false,
+        startedDaemon: false,
+        error: 'Chưa tìm thấy lệnh `ollama` trên máy. Hãy cài Ollama (winget install Ollama.Ollama) rồi chạy: ollama pull qwen2.5-coder:7b'
+      };
+    }
+  }
+
+  if (!tags) {
+    return {
+      ok: false,
+      startedDaemon,
+      error: 'Không khởi động được Ollama tại 127.0.0.1:11434. Hãy kiểm tra xem Ollama đã được cài chưa.'
+    };
+  }
+
+  const models = (tags.models || []).map(m => m.name);
+  const targetModel = preferredModel
+    || models.find(n => n.toLowerCase().includes('qwen'))
+    || models[0]
+    || '';
+
+  if (!targetModel) {
+    return {
+      ok: true,
+      startedDaemon,
+      warmedModel: null,
+      models: [],
+      message: 'Ollama đã bật nhưng chưa tải model nào. Chạy 1 lần trong PowerShell: ollama pull qwen2.5-coder:7b'
+    };
+  }
+
+  // Warm up the model into RAM/VRAM (empty prompt with keep_alive)
+  try {
+    await fetch('http://127.0.0.1:11434/api/generate', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: targetModel, prompt: '', keep_alive: '30m', stream: false }),
+      signal: AbortSignal.timeout(25_000)
+    });
+  } catch {}
+
+  return {
+    ok: true,
+    startedDaemon,
+    warmedModel: targetModel,
+    models,
+    message: `Ollama đã sẵn sàng & nạp model ${targetModel}`
+  };
+}
 
 /**
  * Call a local LLM (Ollama or LM Studio — 0 API keys) to analyze a repository file.

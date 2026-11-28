@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { createHarnessServer } from './ws-server.mjs';
 import { startWatchers } from './watchers.mjs';
 import { createRepoManager } from './repo-scanner.mjs';
-import { analyzeFileWithLocalAI, chatWithLocalAI } from './local-ai.mjs';
+import { analyzeFileWithLocalAI, chatWithLocalAI, ensureOllamaReady } from './local-ai.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, '..');
@@ -20,11 +20,27 @@ const extraRepos = (process.env.WATCH_REPOS || '')
 let watchersHandle = null;
 let repoManager = null;
 
+async function bootLocalEngine() {
+  const result = await ensureOllamaReady();
+  if (result.ok) {
+    broadcastEvent({
+      source: 'local',
+      eventType: 'model',
+      tag: 'LOCAL:READY',
+      model: result.warmedModel || '',
+      summary: result.message,
+      channel: 'auto-boot'
+    });
+  }
+  return result;
+}
+
 const { server, broadcastEvent, broadcastState, broadcastRepos } = createHarnessServer({
   publicDir,
   getState: () => (watchersHandle ? watchersHandle.getState() : null),
   getRepos: () => (repoManager ? repoManager.getGraphs() : []),
   onAddRepo: repoPath => repoManager.addRepo(repoPath),
+  onLocalBoot: bootLocalEngine,
   onLocalAnalyze: async ({ nodeId, model }) => {
     const node = repoManager?.findNodeById(nodeId);
     if (!node) throw new Error('Không tìm thấy tệp/hành tinh cần phân tích');
@@ -133,6 +149,14 @@ const onListening = () => {
     summary: `Sẵn sàng theo dõi AI & cấu trúc Repo 3D tại ws://${displayHost}:${PORT}/ws`,
     channel: 'system'
   });
+
+  // Auto-boot Ollama + warm up Qwen in background (non-blocking)
+  if (process.env.AUTO_BOOT_OLLAMA !== '0') {
+    bootLocalEngine().then(r => {
+      if (r.ok) console.log(`[Neural Harness 3D] Local AI  : ${r.message}`);
+      else console.log(`[Neural Harness 3D] Local AI  : ${r.error}`);
+    }).catch(() => {});
+  }
 };
 
 if (HOST) server.listen(PORT, HOST, onListening);

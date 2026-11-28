@@ -269,6 +269,97 @@ export async function chatWithLocalAI({ message, history = [], preferredModel, l
   return {
     engine: 'offline-assistant',
     model: 'local-fallback',
-    reply: `Hiện chưa phát hiện Ollama (cổng 11434) hoặc LM Studio (cổng 1234) đang bật trên máy.\n\nBạn vừa hỏi: "${userMsg}"\n\nNgữ cảnh hệ thống hiện tại:\n${contextSummary || 'Chưa có dữ liệu repo.'}\n\n→ Mở Ollama (vd: \`ollama run qwen2.5-coder:7b\`) hoặc bật Local Server trong LM Studio để chat trực tiếp với mô hình local ngay tại khung này!`
+    reply: `Hiện chưa phát hiện Ollama (cổng 11434) hoặc LM Studio (cổng 1234) đang bật trên máy.\n\nBạn vừa hỏi: "${userMsg}"\n\nNgữ cảnh hệ thống hiện tại:\n${contextSummary || 'Chưa có dữ liệu repo.'}\n\n→ Mở Ollama (vd: \`ollama run qwen3:8b\`) hoặc bật Local Server trong LM Studio để chat trực tiếp với mô hình local ngay tại khung này!`
+  };
+}
+
+/**
+ * Guarantee a valid, flat Audio Studio 3.0 Cue Sheet JSON even if the local LLM truncates or times out.
+ */
+export function validateCueSheet(raw, fallbackTitle = 'Audio Studio 3.0 Cue Sheet') {
+  const obj = (raw && typeof raw === 'object') ? raw : {};
+  const bgm = (obj.bgm && typeof obj.bgm === 'object') ? obj.bgm : {};
+  const mix = (obj.mix && typeof obj.mix === 'object') ? obj.mix : {};
+  const rawSfx = Array.isArray(obj.sfx) && obj.sfx.length ? obj.sfx : [
+    { atSec: 0.5, name: 'Soft Whoosh Intro', prompt: 'subtle luxury airy whoosh transition', gainDb: -8 },
+    { atSec: 3.0, name: 'Lift Shimmer', prompt: 'delicate crystalline shimmer upward swell', gainDb: -6 },
+    { atSec: 6.5, name: 'Reveal Chime', prompt: 'minimal warm glass harmonic chime', gainDb: -7 }
+  ];
+
+  return {
+    title: String(obj.title || fallbackTitle).slice(0, 120),
+    bgm: {
+      mood: String(bgm.mood || 'Luxury minimal aesthetic, calm & trustworthy'),
+      bpm: Number.isFinite(Number(bgm.bpm)) ? Math.max(60, Math.min(140, Number(bgm.bpm))) : 92,
+      instruments: Array.isArray(bgm.instruments) && bgm.instruments.length
+        ? bgm.instruments.slice(0, 5).map(String)
+        : ['soft piano', 'warm ambient pad', 'subtle plucked strings'],
+      gainDb: Number.isFinite(Number(bgm.gainDb)) ? Number(bgm.gainDb) : -14
+    },
+    sfx: rawSfx.slice(0, 8).map((s, idx) => ({
+      atSec: Number.isFinite(Number(s?.atSec)) ? Number(s.atSec) : idx * 2.5,
+      name: String(s?.name || `Cue #${idx + 1}`),
+      prompt: String(s?.prompt || 'subtle clean transition shimmer'),
+      gainDb: Number.isFinite(Number(s?.gainDb)) ? Number(s.gainDb) : -6
+    })),
+    mix: {
+      voiceLufs: Number.isFinite(Number(mix.voiceLufs)) ? Number(mix.voiceLufs) : -16,
+      duckingDb: Number.isFinite(Number(mix.duckingDb)) ? Number(mix.duckingDb) : -8
+    }
+  };
+}
+
+/**
+ * Ask local Ollama (format: "json") to produce a strict Audio Studio 3.0 Cue Sheet JSON.
+ */
+export async function generateAudioStudioCueSheet({ topic, task, localModels = [], contextSummary = '' }) {
+  const ollamaModel = localModels.find(m => m.engine === 'Ollama' && m.status === 'RUNNING')?.name
+    || localModels.find(m => m.engine === 'Ollama')?.name;
+
+  const prompt = [
+    'Trả về DUY NHẤT 1 đối tượng JSON hợp lệ (không giải thích thêm) cho Audio Studio 3.0 theo đúng schema:',
+    '{"title":"string","bgm":{"mood":"string","bpm":92,"instruments":["string"],"gainDb":-14},"sfx":[{"atSec":0.5,"name":"string","prompt":"string","gainDb":-6}],"mix":{"voiceLufs":-16,"duckingDb":-8}}',
+    `Mục tiêu video: "${topic}"`,
+    `Nhiệm vụ âm thanh: "${task}"`,
+    contextSummary ? `Ngữ cảnh: ${contextSummary.slice(0, 600)}` : ''
+  ].filter(Boolean).join('\n');
+
+  if (ollamaModel) {
+    try {
+      const res = await fetch('http://127.0.0.1:11434/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: ollamaModel,
+          messages: [{ role: 'user', content: prompt }],
+          format: 'json',
+          think: false,
+          stream: false,
+          keep_alive: '30m',
+          options: { num_predict: 600, temperature: 0.3 }
+        }),
+        signal: AbortSignal.timeout(90_000)
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const rawText = data?.message?.content || '';
+        try {
+          const parsed = JSON.parse(rawText);
+          return {
+            engine: 'Ollama',
+            model: ollamaModel,
+            cueSheet: validateCueSheet(parsed, topic)
+          };
+        } catch {
+          // Fault tolerance: fall through to validated fallback
+        }
+      }
+    } catch {}
+  }
+
+  return {
+    engine: 'schema-fallback',
+    model: ollamaModel || 'offline-template',
+    cueSheet: validateCueSheet(null, topic)
   };
 }

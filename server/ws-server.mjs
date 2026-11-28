@@ -112,14 +112,19 @@ export function createHarnessServer({ publicDir, historyLimit = 40, getState, ge
     broadcastFrame({ type: 'repos', repos });
   }
 
-  function setCors(res) {
-    res.setHeader('Access-Control-Allow-Origin', '*');
+  function setCors(req, res) {
+    const origin = req.headers.origin || '';
+    const isLocalOrigin = !origin || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+    if (isLocalOrigin && origin) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Vary', 'Origin');
+    }
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
   }
 
   const server = http.createServer((req, res) => {
-    setCors(res);
+    setCors(req, res);
     const url = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
 
     if (req.method === 'OPTIONS') {

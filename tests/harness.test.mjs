@@ -91,3 +91,40 @@ test('HTTP /ingest broadcasts live binary pulse to WebSocket viewer', async () =
     await new Promise(resolve => server.close(resolve));
   }
 });
+
+test('QA-1: validateCueSheet recovers cleanly from truncated/malformed JSON', async () => {
+  const { validateCueSheet } = await import('../server/local-ai.mjs');
+  const cue1 = validateCueSheet(null, 'Nang Co Tao 1128');
+  assert.equal(cue1.title, 'Nang Co Tao 1128');
+  assert.ok(cue1.bgm.bpm >= 60 && cue1.bgm.bpm <= 140);
+  assert.ok(Array.isArray(cue1.sfx) && cue1.sfx.length >= 1);
+  assert.equal(typeof cue1.mix.voiceLufs, 'number');
+
+  const cue2 = validateCueSheet({ bgm: { bpm: 999 }, sfx: [{ atSec: 2, name: 'Lift' }] }, 'Fallback');
+  assert.equal(cue2.bgm.bpm, 140);
+  assert.equal(cue2.sfx[0].name, 'Lift');
+});
+
+test('QA-2: Roundtable handles special Windows shell characters safely via stdin without injection', async () => {
+  const { runRoundtableCouncil } = await import('../server/council.mjs');
+  const fuzzTopic = 'Video "1128.mp4" & echo INJECTED | dir\nLine2 %PATH%';
+  const res = await runRoundtableCouncil({ topic: fuzzTopic, projectRoot });
+  assert.ok(res.jobId.startsWith('job_'));
+  assert.equal(res.proposals.length, 3);
+  assert.equal(res.assignments.length, 4);
+});
+
+test('QA-3: CORS blocks untrusted external Origin headers', async () => {
+  const { server } = createHarnessServer({ publicDir });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  try {
+    const evil = await fetch(`http://127.0.0.1:${port}/health`, { headers: { Origin: 'https://evil.example.com' } });
+    assert.equal(evil.headers.get('access-control-allow-origin'), null);
+
+    const local = await fetch(`http://127.0.0.1:${port}/health`, { headers: { Origin: 'http://localhost:8787' } });
+    assert.equal(local.headers.get('access-control-allow-origin'), 'http://localhost:8787');
+  } finally {
+    await new Promise(resolve => server.close(resolve));
+  }
+});

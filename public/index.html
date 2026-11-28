@@ -378,16 +378,35 @@
         try {
           if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
           const freqs = { claude: 392, chatgpt: 440, antigravity: 523.25, local: 329.63, speckit: 587.33, harness: 293.66 };
+          const coords = {
+            claude: [-2.2, 0.5, 0.2],
+            chatgpt: [2.2, 0.5, 0.2],
+            antigravity: [0, 2.0, -0.5],
+            local: [0, -1.2, -1.5],
+            speckit: [0, 0.6, 1.8],
+            harness: [0, 0, 0]
+          };
           const osc = audioCtx.createOscillator();
           const gain = audioCtx.createGain();
           osc.type = 'sine';
           osc.frequency.value = freqs[source] || 440;
-          gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.24);
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
+          gain.gain.setValueAtTime(0.04, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.26);
+
+          if (audioCtx.createPanner) {
+            const panner = audioCtx.createPanner();
+            panner.panningModel = 'HRTF';
+            const [px, py, pz] = coords[source] || [0, 0, 0];
+            panner.setPosition(px, py, pz);
+            osc.connect(gain);
+            gain.connect(panner);
+            panner.connect(audioCtx.destination);
+          } else {
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+          }
           osc.start();
-          osc.stop(audioCtx.currentTime + 0.25);
+          osc.stop(audioCtx.currentTime + 0.27);
         } catch {}
       }
 
@@ -1371,7 +1390,7 @@
         if (btn) { btn.disabled = true; btn.textContent = 'Đã duyệt & Hoàn tất'; }
         const execBox = document.getElementById('councilExecResults');
         if (execBox) {
-          execBox.innerHTML = `<div class="sec-label" style="margin:2px 0"><span>4. Kết quả thực thi</span></div>` +
+          execBox.innerHTML = `<div class="sec-label" style="margin:2px 0"><span>4. Kết quả thực thi</span>${exData.audioCueSheet ? '<button id="downloadCueBtn" class="accent" style="padding:2px 7px;font-size:10.5px">Tải Cue Sheet (.json)</button>' : ''}</div>` +
             (exData.results || []).map(r => `
               <div class="card-item" data-speaker="${r.source}" style="border-color:rgba(74,222,128,0.35)">
                 <div class="card-head mono">
@@ -1384,6 +1403,13 @@
               </div>
             `).join('');
           execBox.querySelectorAll('.exec-text').forEach((el, i) => { el.textContent = exData.results[i]?.output || ''; });
+          document.getElementById('downloadCueBtn')?.addEventListener('click', () => {
+            const blob = new Blob([JSON.stringify(exData.audioCueSheet, null, 2)], { type: 'application/json' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'audio-studio-cuesheet.json';
+            a.click();
+          });
           applySpeakerFilter();
         }
         playNeuralTone('speckit');

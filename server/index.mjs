@@ -4,7 +4,7 @@ import { createHarnessServer } from './ws-server.mjs';
 import { startWatchers } from './watchers.mjs';
 import { createRepoManager } from './repo-scanner.mjs';
 import { analyzeFileWithLocalAI, chatWithLocalAI, ensureOllamaReady } from './local-ai.mjs';
-import { runRoundtableCouncil } from './council.mjs';
+import { runRoundtableCouncil, executeApprovedAssignments } from './council.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, '..');
@@ -42,7 +42,7 @@ const { server, broadcastEvent, broadcastState, broadcastRepos } = createHarness
   getRepos: () => (repoManager ? repoManager.getGraphs() : []),
   onAddRepo: repoPath => repoManager.addRepo(repoPath),
   onLocalBoot: bootLocalEngine,
-  onCouncilStart: async ({ topic }) => {
+  onCouncilStart: async ({ topic, attachments = [] }) => {
     const graphs = repoManager ? repoManager.getGraphs() : [];
     const contextSummary = graphs.map(g =>
       `- Repo ${g.name} (${g.fileCount} tệp, ${g.importCount} import): ${g.nodes.filter(n => n.isFile).slice(0, 12).map(n => n.relPath).join(', ')}`
@@ -50,6 +50,23 @@ const { server, broadcastEvent, broadcastState, broadcastRepos } = createHarness
     const localModels = watchersHandle?.getState()?.localModels || [];
     return runRoundtableCouncil({
       topic,
+      attachments,
+      projectRoot,
+      localModels,
+      contextSummary,
+      onStep: ev => broadcastEvent(ev)
+    });
+  },
+  onCouncilExecute: async ({ topic, assignments = [], attachments = [] }) => {
+    const graphs = repoManager ? repoManager.getGraphs() : [];
+    const contextSummary = graphs.map(g =>
+      `- Repo ${g.name} (${g.fileCount} tệp, ${g.importCount} import)`
+    ).join('\n');
+    const localModels = watchersHandle?.getState()?.localModels || [];
+    return executeApprovedAssignments({
+      topic,
+      assignments,
+      attachments,
       projectRoot,
       localModels,
       contextSummary,
@@ -91,11 +108,15 @@ const { server, broadcastEvent, broadcastState, broadcastRepos } = createHarness
 
     return { ...result, relPath: node.relPath };
   },
-  onLocalChat: async ({ message, history, model }) => {
+  onLocalChat: async ({ message, history, model, attachments = [] }) => {
     const graphs = repoManager ? repoManager.getGraphs() : [];
-    const contextSummary = graphs.map(g =>
+    const repoCtx = graphs.map(g =>
       `- Repo ${g.name} (${g.fileCount} tệp, ${g.importCount} import): ${g.nodes.filter(n => n.isFile).slice(0, 15).map(n => n.relPath).join(', ')}`
     ).join('\n');
+    const attCtx = Array.isArray(attachments) && attachments.length
+      ? 'Tệp đính kèm:\n' + attachments.map(a => `- ${a.name} (${a.mime || 'file'})${a.textSnippet ? `\n${String(a.textSnippet).slice(0, 1500)}` : ''}`).join('\n')
+      : '';
+    const contextSummary = [repoCtx, attCtx].filter(Boolean).join('\n\n');
 
     broadcastEvent({
       source: 'local',

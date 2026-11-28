@@ -166,7 +166,7 @@
           <div class="bar">
             <button id="orbitToggleBtn" class="active">Quỹ đạo: Quay</button>
             <button id="autoRotateBtn">Tự xoay: Tắt</button>
-            <button id="soundBtn">🔊 Âm thanh: Tắt</button>
+            <button id="soundBtn">Âm thanh: Tắt</button>
             <button id="axesBtn" class="active">Trục XYZ</button>
             <button id="binaryBtn" class="active">Nhị phân</button>
           </div>
@@ -193,7 +193,7 @@
             <span id="inspCoord">XYZ: (0.00, 0.00, 0.00)</span>
             <span id="inspBin" style="color:var(--fg)">01001000</span>
           </div>
-          <button id="localAnalyzeBtn" class="accent" style="width:100%;display:none">✦ Phân tích tệp này bằng Local AI (0 API)</button>
+          <button id="localAnalyzeBtn" class="accent" style="width:100%;display:none">Phân tích tệp bằng Local AI (0 API)</button>
           <div id="analysisBox" class="analysis-box"></div>
         </div>
 
@@ -208,13 +208,18 @@
 
         <!-- TAB 0: Multi-AI Roundtable Council -->
         <div id="tab-council" class="tab-pane active">
-          <div class="sec-label"><span>Hội nghị Bàn tròn 4 AI (Tự cải tiến)</span><span class="mono">5 VÒNG</span></div>
-          <div style="display:flex;gap:5px">
-            <input id="councilTopicInput" type="text" placeholder="Nhập mục tiêu / bài toán để 4 AI cùng nghị luận..." />
-            <button id="councilStartBtn" class="accent" style="white-space:nowrap">▶ Họp</button>
+          <div class="sec-label"><span>Hội nghị Bàn tròn 4 AI</span><span class="mono">5 VÒNG</span></div>
+          <div id="councilAttachChips" style="display:flex;flex-wrap:wrap;gap:5px"></div>
+          <div style="display:flex;gap:5px;align-items:center">
+            <input id="councilFileInput" type="file" multiple accept="image/*,video/*,audio/*,.pdf,.md,.txt,.json,.js,.mjs,.ts,.tsx,.py,.html,.css,.csv,.doc,.docx" style="display:none" />
+            <button id="councilAttachBtn" title="Đính kèm ảnh, video, tài liệu, mã nguồn" style="padding:5px 8px;display:flex;align-items:center;justify-content:center">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <input id="councilTopicInput" type="text" placeholder="Nhập mục tiêu, đính kèm tài liệu/ảnh/video..." />
+            <button id="councilStartBtn" class="accent" style="white-space:nowrap">Bắt đầu</button>
           </div>
           <div id="councilStatus" class="mono" style="font-size:11px;color:var(--muted)">
-            Vòng 1: Nghiên cứu → Vòng 2: Phản biện → Vòng 3: Chốt Spec → Vòng 4: Giao việc → Vòng 5: Cải tiến
+            Nghiên cứu → Phản biện → Chốt Spec → Duyệt & Thực thi → Cải tiến
           </div>
           <div id="councilOutput" style="display:flex;flex-direction:column;gap:7px;user-select:text"></div>
         </div>
@@ -223,16 +228,21 @@
         <div id="tab-local" class="tab-pane">
           <div class="sec-label">
             <span>Chatbot Local AI (0 API)</span>
-            <button id="bootOllamaBtn" class="accent" style="padding:2px 7px;font-size:11px">⚡ Bật Ollama & Qwen</button>
+            <button id="bootOllamaBtn" class="accent" style="padding:2px 7px;font-size:11px">Bật Ollama & Qwen</button>
           </div>
           <div id="bootStatus" class="mono" style="font-size:10.5px;color:var(--muted)"></div>
-          <div id="chatMessages" style="flex:1;min-height:170px;max-height:290px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px;user-select:text">
+          <div id="chatMessages" style="flex:1;min-height:160px;max-height:270px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px;user-select:text">
             <div class="card-item">
-              <div class="card-msg" style="color:var(--fg)">Xin chào! Tôi là <strong>Local AI Chatbot</strong> gắn trực tiếp vào Não 3D & Hệ hành tinh Repo. Bạn có thể hỏi về cấu trúc repo, luồng dữ liệu, hoặc nhờ giải thích bất kỳ tệp nào (không tốn API).</div>
+              <div class="card-msg" style="color:var(--fg)">Trợ lý <strong>Local AI</strong> kết nối trực tiếp Não 3D & Hệ hành tinh Repo. Bấm dấu <strong>+</strong> để đính kèm tài liệu, ảnh, video hoặc mã nguồn (0 API).</div>
             </div>
           </div>
-          <div style="display:flex;gap:5px;margin-top:4px">
-            <input id="chatInput" type="text" placeholder="Hỏi Local AI về repo hoặc hệ thống..." />
+          <div id="chatAttachChips" style="display:flex;flex-wrap:wrap;gap:5px"></div>
+          <div style="display:flex;gap:5px;margin-top:2px;align-items:center">
+            <input id="chatFileInput" type="file" multiple accept="image/*,video/*,audio/*,.pdf,.md,.txt,.json,.js,.mjs,.ts,.tsx,.py,.html,.css,.csv,.doc,.docx" style="display:none" />
+            <button id="chatAttachBtn" title="Đính kèm ảnh, video, tài liệu" style="padding:5px 8px;display:flex;align-items:center;justify-content:center">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <input id="chatInput" type="text" placeholder="Hỏi Local AI về repo, tài liệu, ảnh..." />
             <button id="chatSendBtn" class="accent" style="white-space:nowrap">Gửi</button>
           </div>
 
@@ -245,14 +255,14 @@
 
         <!-- TAB 2: Planetary Repos -->
         <div id="tab-repos" class="tab-pane">
-          <div class="sec-label"><span>Thêm Repo cục bộ thành Hệ Hành Tinh mới</span></div>
+          <div class="sec-label"><span>Thêm Repo cục bộ vào không gian 3D</span></div>
           <div style="display:flex;gap:5px">
             <input id="repoPathInput" type="text" placeholder="Ví dụ: C:\Users\Admin\my-project" />
-            <button id="addRepoBtn" class="active" style="white-space:nowrap">+ Quét</button>
+            <button id="addRepoBtn" class="active" style="white-space:nowrap">Quét</button>
           </div>
           <div id="repoAddStatus" class="mono" style="font-size:11px;color:var(--muted)"></div>
 
-          <button id="traceFlowBtn" class="active" style="width:100%">▶ Bắn xung nhị phân chạy dọc vành đai import</button>
+          <button id="traceFlowBtn" class="active" style="width:100%">Chạy xung nhị phân dọc vành đai import</button>
 
           <div class="sec-label" style="margin-top:4px"><span>Các hệ hành tinh Repo</span><span id="repoCountBadge" class="mono">0</span></div>
           <div id="reposList" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -566,18 +576,18 @@
         const hint = document.getElementById('axisHint');
         if (viewMode === 'repo') {
           box.innerHTML = `
-            <div class="legend-item"><span class="swatch" style="background:var(--claude);box-shadow:0 0 8px var(--claude)"></span>★ Ngôi sao lõi: Thư mục gốc Repo</div>
-            <div class="legend-item"><span class="swatch" style="background:#60a5fa;box-shadow:0 0 6px #60a5fa"></span>◎ Vành đai 1 (Trong): Core Server & Entry</div>
-            <div class="legend-item"><span class="swatch" style="background:#5eead4;box-shadow:0 0 6px #5eead4"></span>◎ Vành đai 2 (Giữa): Giao diện UI & Spec-Kit</div>
-            <div class="legend-item"><span class="swatch" style="background:#4ade80;box-shadow:0 0 6px #4ade80"></span>◎ Vành đai 3 (Ngoài): Tests & Cấu hình</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--claude);box-shadow:0 0 8px var(--claude)"></span>Lõi trung tâm: Thư mục gốc Repo</div>
+            <div class="legend-item"><span class="swatch" style="background:#60a5fa;box-shadow:0 0 6px #60a5fa"></span>Vành đai 1 (Trong): Core Server & Entry</div>
+            <div class="legend-item"><span class="swatch" style="background:#5eead4;box-shadow:0 0 6px #5eead4"></span>Vành đai 2 (Giữa): Giao diện UI & Spec-Kit</div>
+            <div class="legend-item"><span class="swatch" style="background:#4ade80;box-shadow:0 0 6px #4ade80"></span>Vành đai 3 (Ngoài): Tests & Cấu hình</div>
           `;
-          hint.textContent = 'Hệ hành tinh Repo trên trục X·Y·Z | Bấm hành tinh để dùng Local AI phân tích';
+          hint.textContent = 'Hệ hành tinh Repo trên trục X·Y·Z | Bấm vào nút để phân tích bằng Local AI';
         } else {
           box.innerHTML = `
             <div class="legend-item"><span class="swatch" style="background:var(--claude);box-shadow:0 0 7px var(--claude)"></span>-X Trái: Claude Cortex</div>
             <div class="legend-item"><span class="swatch" style="background:var(--chatgpt);box-shadow:0 0 7px var(--chatgpt)"></span>+X Phải: ChatGPT Cortex</div>
             <div class="legend-item"><span class="swatch" style="background:var(--antigravity);box-shadow:0 0 7px var(--antigravity)"></span>+Y Đỉnh: Antigravity Orchestrator</div>
-            <div class="legend-item"><span class="swatch" style="background:var(--local);box-shadow:0 0 7px var(--local)"></span>-Y/-Z Tiểu não: Local LLM (Ollama/LM Studio)</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--local);box-shadow:0 0 7px var(--local)"></span>-Y/-Z Tiểu não: Local LLM (Ollama / LM Studio)</div>
             <div class="legend-item"><span class="swatch" style="background:var(--speckit);box-shadow:0 0 7px var(--speckit)"></span>+Z Trước: Spec-Kit Memory</div>
           `;
           hint.textContent = 'X(Hoành) · Y(Tung) · Z(Cao) | Drag xoay · Scroll zoom';
@@ -592,8 +602,8 @@
         rList.innerHTML = repoGraphs.map(g => `
           <div class="card-item">
             <div class="card-head">
-              <span style="font-weight:600;color:var(--fg)">★ ${g.name}</span>
-              <span class="status-pill run">${g.fileCount} vệ tinh · ${g.importCount} import</span>
+              <span style="font-weight:600;color:var(--fg)">${g.name}</span>
+              <span class="status-pill run">${g.fileCount} tệp · ${g.importCount} import</span>
             </div>
             <div class="mono" style="font-size:10px;color:var(--muted);word-break:break-all">${g.rootPath}</div>
           </div>
@@ -602,15 +612,15 @@
         const fileNodes = repoNodes.filter(n => n.isFile || n.isDir);
         fList.innerHTML = fileNodes.slice(0, 45).map(n => {
           const col = COLORS[n.layer] || COLORS.core;
-          const icon = n.isDir ? '🪐' : '•';
+          const tag = n.isDir ? 'DIR' : n.layer.toUpperCase();
           return `
             <div class="card-item clickable file-pick" data-id="${n.id}" style="padding:6px 8px">
               <div class="card-head" style="margin:0">
                 <span style="display:flex;align-items:center;gap:6px;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
                   <span class="swatch" style="background:${col}"></span>
-                  <span>${icon} ${n.relPath}</span>
+                  <span>${n.relPath}</span>
                 </span>
-                <span class="mono" style="font-size:10px;color:var(--muted)">${n.layer.toUpperCase()}</span>
+                <span class="mono" style="font-size:10px;color:var(--muted)">${tag}</span>
               </div>
             </div>
           `;
@@ -993,6 +1003,14 @@
 
         ctx.clearRect(0, 0, width, height);
 
+        // Subtle atmospheric volumetric core glow
+        const bgGrad = ctx.createRadialGradient(width * 0.5, height * 0.5, 10, width * 0.5, height * 0.5, Math.min(width, height) * 0.55);
+        bgGrad.addColorStop(0, 'rgba(96, 165, 250, 0.08)');
+        bgGrad.addColorStop(0.45, 'rgba(245, 194, 107, 0.03)');
+        bgGrad.addColorStop(1, 'rgba(5, 7, 11, 0)');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, width, height);
+
         // Minimalist Starfield
         for (const s of stars) {
           const p = project(s.x, s.y, s.z);
@@ -1116,12 +1134,73 @@
         chatMessages.scrollTop = chatMessages.scrollHeight;
       }
 
+      // --- Multimodal Attachment Manager (Images, Videos, Audio, Documents, Code) ---
+      function bindAttachmentPicker(btnId, inputId, chipsId) {
+        const list = [];
+        const btn = document.getElementById(btnId);
+        const input = document.getElementById(inputId);
+        const chips = document.getElementById(chipsId);
+
+        function renderChips() {
+          chips.innerHTML = list.map((a, idx) => {
+            const typeTag = a.mime.startsWith('image/') ? 'IMG'
+              : a.mime.startsWith('video/') ? 'VID'
+              : a.mime.startsWith('audio/') ? 'AUD'
+              : 'DOC';
+            const thumb = a.previewUrl
+              ? `<img src="${a.previewUrl}" style="width:18px;height:18px;object-fit:cover;border-radius:3px" />`
+              : `<span class="mono" style="font-size:9px;padding:1px 4px;border-radius:3px;background:var(--content);color:var(--antigravity)">${typeTag}</span>`;
+            return `
+              <span style="display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:6px;border:1px solid var(--border);background:rgba(20,26,36,0.8);font-size:11px;max-width:100%">
+                ${thumb}
+                <span style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.name}</span>
+                <button data-rm="${idx}" style="border:none;padding:0 2px;font-size:11px;color:var(--muted)">×</button>
+              </span>
+            `;
+          }).join('');
+          chips.querySelectorAll('button[data-rm]').forEach(b => {
+            b.addEventListener('click', () => {
+              list.splice(Number(b.dataset.rm), 1);
+              renderChips();
+            });
+          });
+        }
+
+        btn.addEventListener('click', () => input.click());
+        input.addEventListener('change', async () => {
+          for (const file of Array.from(input.files || [])) {
+            const item = { name: file.name, mime: file.type || 'application/octet-stream', size: file.size };
+            if (file.type.startsWith('image/')) {
+              item.previewUrl = URL.createObjectURL(file);
+            } else if (file.type.startsWith('text/') || /\.(md|txt|json|js|mjs|ts|tsx|py|html|css|csv)$/i.test(file.name)) {
+              try { item.textSnippet = (await file.text()).slice(0, 3000); } catch {}
+            }
+            list.push(item);
+          }
+          input.value = '';
+          renderChips();
+        });
+
+        return {
+          getPayload: () => list.map(({ name, mime, size, textSnippet }) => ({ name, mime, size, textSnippet })),
+          clear: () => { list.length = 0; renderChips(); }
+        };
+      }
+
+      const councilFiles = bindAttachmentPicker('councilAttachBtn', 'councilFileInput', 'councilAttachChips');
+      const chatFiles = bindAttachmentPicker('chatAttachBtn', 'chatFileInput', 'chatAttachChips');
+
       async function sendLocalChat() {
         const msg = chatInput.value.trim();
-        if (!msg) return;
+        const attachments = chatFiles.getPayload();
+        if (!msg && !attachments.length) return;
+        const displayMsg = attachments.length
+          ? `${msg}${msg ? '\n' : ''}[Đính kèm: ${attachments.map(a => a.name).join(', ')}]`
+          : msg;
         chatInput.value = '';
-        appendChatBubble('user', msg);
-        chatHistory.push({ role: 'user', content: msg });
+        chatFiles.clear();
+        appendChatBubble('user', displayMsg);
+        chatHistory.push({ role: 'user', content: displayMsg });
         chatSendBtn.disabled = true;
         chatSendBtn.textContent = '...';
         playNeuralTone('local');
@@ -1130,7 +1209,7 @@
           const res = await fetch('/local/chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: msg, history: chatHistory })
+            body: JSON.stringify({ message: msg || 'Phân tích các tệp đính kèm', history: chatHistory, attachments })
           });
           const data = await res.json();
           if (!data.ok) throw new Error(data.error);
@@ -1155,22 +1234,22 @@
       const bootStatus = document.getElementById('bootStatus');
       bootOllamaBtn.addEventListener('click', async () => {
         bootOllamaBtn.disabled = true;
-        bootOllamaBtn.textContent = '⏳ Đang bật...';
+        bootOllamaBtn.textContent = 'Đang bật...';
         bootStatus.textContent = 'Đang khởi động Ollama ngầm & nạp model Qwen...';
         try {
           const res = await fetch('/local/boot', { method: 'POST' });
           const data = await res.json();
-          bootStatus.textContent = data.ok ? `✓ ${data.message}` : `✕ ${data.error}`;
+          bootStatus.textContent = data.ok ? `OK · ${data.message}` : `ERR · ${data.error}`;
           if (data.ok) playNeuralTone('local');
         } catch (err) {
-          bootStatus.textContent = `✕ Lỗi: ${err.message}`;
+          bootStatus.textContent = `ERR · ${err.message}`;
         } finally {
           bootOllamaBtn.disabled = false;
-          bootOllamaBtn.textContent = '⚡ Bật Ollama & Qwen';
+          bootOllamaBtn.textContent = 'Bật Ollama & Qwen';
         }
       });
 
-      // --- Multi-AI Roundtable Council ---
+      // --- Multi-AI Roundtable Council + Approve & Execute ---
       const councilTopicInput = document.getElementById('councilTopicInput');
       const councilStartBtn = document.getElementById('councilStartBtn');
       const councilStatus = document.getElementById('councilStatus');
@@ -1179,23 +1258,25 @@
 
       async function startCouncil(topicOverride) {
         const topic = (topicOverride || councilTopicInput.value).trim();
-        if (!topic) return;
+        const attachments = councilFiles.getPayload();
+        if (!topic && !attachments.length) return;
+        const effectiveTopic = topic || `Phân tích & xử lý: ${attachments.map(a => a.name).join(', ')}`;
         councilRound++;
         councilStartBtn.disabled = true;
         councilStartBtn.textContent = 'Đang họp...';
-        councilStatus.textContent = `Vòng họp #${councilRound}: 4 AI đang nghiên cứu, phản biện chéo & phân giao nhiệm vụ...`;
+        councilStatus.textContent = `Vòng #${councilRound}: 4 AI đang nghiên cứu, phản biện chéo & lập kế hoạch...`;
         playNeuralTone('antigravity');
 
         try {
           const res = await fetch('/council/start', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ topic })
+            body: JSON.stringify({ topic: effectiveTopic, attachments })
           });
           const data = await res.json();
           if (!data.ok) throw new Error(data.error);
 
-          councilStatus.textContent = `✓ Xong vòng #${councilRound}${data.savedPath ? ' · Đã lưu ' + data.savedPath : ''}`;
+          councilStatus.textContent = `Hoàn tất nghị luận vòng #${councilRound} — chờ bạn duyệt thực thi`;
           playNeuralTone('speckit');
 
           const parts = [];
@@ -1225,7 +1306,7 @@
             `);
           }
 
-          parts.push(`<div class="sec-label" style="margin:4px 0 2px"><span>3. Giao & Nhận nhiệm vụ</span></div>`);
+          parts.push(`<div class="sec-label" style="margin:4px 0 2px"><span>3. Phân công nhiệm vụ (chờ duyệt)</span></div>`);
           for (const a of (data.assignments || [])) {
             const col = COLORS[a.source] || COLORS.speckit;
             parts.push(`
@@ -1236,22 +1317,63 @@
             `);
           }
 
-          parts.push(`<button id="councilNextRoundBtn" class="accent" style="width:100%;margin-top:4px">↻ Chạy vòng cải tiến tiếp theo (#${councilRound + 1})</button>`);
+          parts.push(`
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px">
+              <button id="councilApproveBtn" class="accent" style="font-weight:600">Duyệt & Thực thi</button>
+              <button id="councilNextRoundBtn">Vòng cải tiến #${councilRound + 1}</button>
+            </div>
+            <div id="councilExecResults" style="display:flex;flex-direction:column;gap:6px;margin-top:4px"></div>
+          `);
           councilOutput.innerHTML = parts.join('');
 
-          // Safely populate text content to avoid HTML injection
           const propMsgs = councilOutput.querySelectorAll('.card-item .card-msg');
           const allTexts = [...(data.proposals || []).map(x => x.text), ...(data.critiques || []).map(x => x.text)];
           propMsgs.forEach((el, idx) => { if (allTexts[idx] !== undefined) el.textContent = allTexts[idx]; });
 
+          document.getElementById('councilApproveBtn')?.addEventListener('click', async e => {
+            const btn = e.target;
+            const execBox = document.getElementById('councilExecResults');
+            btn.disabled = true;
+            btn.textContent = 'Đang thực thi...';
+            councilStatus.textContent = 'Đã duyệt — Agent Harness đang phát lệnh thực thi tới 4 AI...';
+            playNeuralTone('local');
+            traceFullRepoFlow();
+
+            try {
+              const exRes = await fetch('/council/execute', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ topic: effectiveTopic, assignments: data.assignments, attachments })
+              });
+              const exData = await exRes.json();
+              if (!exData.ok) throw new Error(exData.error);
+
+              councilStatus.textContent = `Đã thực thi xong 4/4 nhiệm vụ${exData.reportPath ? ' · ' + exData.reportPath : ''}`;
+              btn.textContent = 'Đã duyệt & Hoàn tất';
+              execBox.innerHTML = `<div class="sec-label" style="margin:2px 0"><span>4. Kết quả thực thi</span></div>` +
+                (exData.results || []).map(r => `
+                  <div class="card-item" style="border-color:rgba(74,222,128,0.35)">
+                    <div class="card-head mono"><span style="font-weight:600;color:var(--local)">${r.owner}</span><span class="status-pill run">${r.engine}</span></div>
+                    <div class="card-msg exec-text" style="color:var(--fg);white-space:pre-wrap"></div>
+                  </div>
+                `).join('');
+              execBox.querySelectorAll('.exec-text').forEach((el, i) => { el.textContent = exData.results[i]?.output || ''; });
+              playNeuralTone('speckit');
+            } catch (err) {
+              councilStatus.textContent = `ERR · ${err.message}`;
+              btn.disabled = false;
+              btn.textContent = 'Duyệt & Thực thi';
+            }
+          });
+
           document.getElementById('councilNextRoundBtn')?.addEventListener('click', () => {
-            startCouncil(`Cải tiến vòng #${councilRound + 1} tối ưu quy trình cho: ${topic}`);
+            startCouncil(`Cải tiến vòng #${councilRound + 1} tối ưu quy trình cho: ${effectiveTopic}`);
           });
         } catch (err) {
-          councilStatus.textContent = `✕ Lỗi: ${err.message}`;
+          councilStatus.textContent = `ERR · ${err.message}`;
         } finally {
           councilStartBtn.disabled = false;
-          councilStartBtn.textContent = '▶ Họp';
+          councilStartBtn.textContent = 'Bắt đầu';
         }
       }
 
@@ -1348,7 +1470,7 @@
       });
       document.getElementById('soundBtn').addEventListener('click', e => {
         soundEnabled = !soundEnabled;
-        e.target.textContent = soundEnabled ? '🔊 Âm thanh: Bật' : '🔊 Âm thanh: Tắt';
+        e.target.textContent = soundEnabled ? 'Âm thanh: Bật' : 'Âm thanh: Tắt';
         e.target.classList.toggle('active', soundEnabled);
         if (soundEnabled) playNeuralTone('speckit');
       });

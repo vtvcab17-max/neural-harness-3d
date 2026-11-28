@@ -119,6 +119,7 @@ async function askMember(member, prompt, { localModels, contextSummary }) {
  */
 export async function runRoundtableCouncil({
   topic,
+  attachments = [],
   projectRoot,
   localModels = [],
   contextSummary = '',
@@ -126,6 +127,9 @@ export async function runRoundtableCouncil({
 }) {
   const cleanTopic = String(topic || '').trim();
   if (!cleanTopic) throw new Error('Vui lòng nhập chủ đề hoặc mục tiêu cho Hội nghị Bàn tròn');
+
+  const attachContext = formatAttachmentsContext(attachments);
+  const fullContext = [contextSummary, attachContext].filter(Boolean).join('\n\n');
 
   const emit = (source, eventType, fromNode, toNode, tag, summary, status = 'RUNNING') => {
     if (onStep) {
@@ -141,7 +145,7 @@ export async function runRoundtableCouncil({
     const res = await askMember(
       m,
       `Chủ đề: "${cleanTopic}". Hãy nghiên cứu và đưa ra 1 phương án giải quyết tốt nhất theo thế mạnh của bạn (tối đa 3 gạch đầu dòng ngắn bằng tiếng Việt).`,
-      { localModels, contextSummary }
+      { localModels, contextSummary: fullContext }
     );
     emit(m.id, 'response', m.node, 'hr_bus', `${m.id.toUpperCase()}:PROPOSAL`, `${m.name} (${res.engine}) đã nộp phương án`, 'DONE');
     return { member: m.id, name: m.name, role: m.role, engine: res.engine, text: res.text };
@@ -157,7 +161,7 @@ export async function runRoundtableCouncil({
       const r = await askMember(
         MEMBERS[1],
         `Dựa trên 4 đề xuất sau cho "${cleanTopic}":\n${digest}\nHãy chỉ ra 2 lỗ hổng/rủi ro lớn nhất và cách tối ưu quy trình tốt hơn (ngắn gọn tiếng Việt).`,
-        { localModels, contextSummary }
+        { localModels, contextSummary: fullContext }
       );
       return { member: 'chatgpt', name: 'ChatGPT (Phản biện)', engine: r.engine, text: r.text };
     })(),
@@ -166,7 +170,7 @@ export async function runRoundtableCouncil({
       const r = await askMember(
         MEMBERS[2],
         `Dựa trên 4 đề xuất cho "${cleanTopic}":\n${digest}\nHãy chốt 1 phương án hợp nhất tối ưu nhất + đề xuất 1 cải tiến quy trình cho vòng sau (ngắn gọn tiếng Việt).`,
-        { localModels, contextSummary }
+        { localModels, contextSummary: fullContext }
       );
       return { member: 'antigravity', name: 'Gemini / Antigravity (Chốt & Tối ưu)', engine: r.engine, text: r.text };
     })()
@@ -175,23 +179,21 @@ export async function runRoundtableCouncil({
   // --- PHASE 3 & 4: Chốt phương án + Giao & Nhận nhiệm vụ ---
   const consensus = critiques[1].text;
   const assignments = [
-    { owner: 'Claude',      source: 'claude',      task: `Thiết kế & viết mã cốt lõi cho: ${cleanTopic}`, status: 'ASSIGNED' },
-    { owner: 'ChatGPT',     source: 'chatgpt',     task: `Viết test edge-case & phản biện bảo mật cho: ${cleanTopic}`, status: 'ASSIGNED' },
-    { owner: 'Antigravity', source: 'antigravity', task: `Tích hợp vào Repo 3D, đồng bộ Spec-Kit & kiểm định tổng thể`, status: 'ASSIGNED' },
-    { owner: 'Local AI',    source: 'local',       task: `Giám sát cục bộ, đo độ trễ & đề xuất cải tiến vòng lặp tiếp theo`, status: 'ASSIGNED' }
+    { owner: 'Claude',      source: 'claude',      task: `Thiết kế & viết mã cốt lõi cho: ${cleanTopic}`, status: 'PENDING_APPROVAL' },
+    { owner: 'ChatGPT',     source: 'chatgpt',     task: `Viết test edge-case & phản biện bảo mật cho: ${cleanTopic}`, status: 'PENDING_APPROVAL' },
+    { owner: 'Antigravity', source: 'antigravity', task: `Tích hợp vào Repo 3D, đồng bộ Spec-Kit & kiểm định tổng thể`, status: 'PENDING_APPROVAL' },
+    { owner: 'Local AI',    source: 'local',       task: `Giám sát cục bộ, đo độ trễ & đề xuất cải tiến vòng lặp tiếp theo`, status: 'PENDING_APPROVAL' }
   ];
 
-  emit('speckit', 'plan', 'ag_think', 'sk_tasks', 'COUNCIL:DECIDED', `Vòng 3 & 4 — Đã chốt phương án & phân giao ${assignments.length} nhiệm vụ`, 'DONE');
-  for (const a of assignments) {
-    emit(a.source, 'tool', 'sk_tasks', MEMBERS.find(m => m.id === a.source)?.node || 'hr_bus', `${a.source.toUpperCase()}:TASK`, `Nhận nhiệm vụ: ${a.task}`);
-  }
+  emit('speckit', 'plan', 'ag_think', 'sk_tasks', 'COUNCIL:DECIDED', `Vòng 3 & 4 — Đã chốt phương án, chờ duyệt giao ${assignments.length} nhiệm vụ`, 'DONE');
 
-  // --- PHASE 5: Lưu biên bản Hội nghị vào Spec-Kit để cải tiến liên tục ---
+  // --- PHASE 5: Lưu biên bản Hội nghị vào Spec-Kit ---
   const timestamp = new Date().toISOString();
   const minutesMd = [
     `# Biên bản Hội nghị Bàn tròn 4 AI`,
     `- **Thời gian:** ${timestamp}`,
     `- **Chủ đề:** ${cleanTopic}`,
+    attachments.length ? `- **Tệp đính kèm:** ${attachments.map(a => a.name).join(', ')}` : '',
     '',
     '## 1. Nghiên cứu & Đề xuất độc lập',
     ...proposals.map(p => `### ${p.name} (${p.role} · \`${p.engine}\`)\n${p.text}\n`),
@@ -200,7 +202,7 @@ export async function runRoundtableCouncil({
     '## 3. Giao & Nhận nhiệm vụ',
     ...assignments.map(a => `- [ ] **${a.owner}:** ${a.task}`),
     ''
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 
   let savedPath = '';
   try {
@@ -210,7 +212,7 @@ export async function runRoundtableCouncil({
     fs.writeFileSync(savedPath, minutesMd, 'utf8');
   } catch {}
 
-  emit('harness', 'verify', 'hr_bus', 'hr_eval', 'COUNCIL:COMPLETE', 'Vòng 5 — Đã lưu biên bản Spec-Kit & sẵn sàng vòng cải tiến tiếp theo', 'DONE');
+  emit('harness', 'verify', 'hr_bus', 'hr_eval', 'COUNCIL:READY', 'Đã lưu biên bản Spec-Kit — bấm Duyệt để phát lệnh thực thi', 'DONE');
 
   return {
     topic: cleanTopic,
@@ -220,5 +222,69 @@ export async function runRoundtableCouncil({
     consensus,
     assignments,
     savedPath: savedPath ? path.relative(projectRoot, savedPath).replace(/\\/g, '/') : ''
+  };
+}
+
+function formatAttachmentsContext(attachments = []) {
+  if (!Array.isArray(attachments) || !attachments.length) return '';
+  return 'Tệp đính kèm từ người dùng:\n' + attachments.map(a => {
+    const meta = `- ${a.name} (${a.mime || 'file'}, ${Math.round((a.size || 0) / 1024)} KB)`;
+    if (a.textSnippet) return `${meta}\nNội dung trích xuất:\n${String(a.textSnippet).slice(0, 1500)}`;
+    return meta;
+  }).join('\n');
+}
+
+/**
+ * Execute approved roundtable assignments across all 4 AI members and save execution report.
+ */
+export async function executeApprovedAssignments({
+  topic,
+  assignments = [],
+  attachments = [],
+  projectRoot,
+  localModels = [],
+  contextSummary = '',
+  onStep
+}) {
+  const fullContext = [contextSummary, formatAttachmentsContext(attachments)].filter(Boolean).join('\n\n');
+  const emit = (source, eventType, fromNode, toNode, tag, summary, status = 'RUNNING') => {
+    if (onStep) onStep({ source, eventType, fromNode, toNode, tag, summary, status, channel: 'council-exec' });
+  };
+
+  emit('harness', 'sync', 'sk_tasks', 'hr_bus', 'COUNCIL:APPROVED', `Người dùng đã duyệt — phát lệnh thực thi ${assignments.length} nhiệm vụ`);
+
+  const results = await Promise.all(assignments.map(async a => {
+    const member = MEMBERS.find(m => m.id === a.source) || MEMBERS[3];
+    emit(member.id, 'tool', 'hr_bus', member.node, `${member.id.toUpperCase()}:EXEC`, `${member.name} đang thực thi: ${a.task.slice(0, 90)}`);
+    const res = await askMember(
+      member,
+      `Nhiệm vụ đã được duyệt cho bạn: "${a.task}" (thuộc mục tiêu: "${topic}"). Hãy trả về kế hoạch hành động cụ thể / đoạn mã / checklist kiểm thử ngắn gọn để hoàn tất ngay.`,
+      { localModels, contextSummary: fullContext }
+    );
+    emit(member.id, 'stop', member.node, 'hr_eval', `${member.id.toUpperCase()}:DONE`, `${member.name} hoàn tất nhiệm vụ (${res.engine})`, 'DONE');
+    return { owner: a.owner, source: a.source, task: a.task, engine: res.engine, output: res.text, status: 'DONE' };
+  }));
+
+  let reportPath = '';
+  try {
+    const outDir = path.join(projectRoot, 'specs', 'council');
+    fs.mkdirSync(outDir, { recursive: true });
+    reportPath = path.join(outDir, 'latest-execution.md');
+    const md = [
+      `# Báo cáo Thực thi Hội nghị Bàn tròn`,
+      `- **Mục tiêu:** ${topic}`,
+      `- **Thời gian:** ${new Date().toISOString()}`,
+      '',
+      ...results.map(r => `## ${r.owner} (\`${r.engine}\`)\n**Nhiệm vụ:** ${r.task}\n\n${r.output}\n`)
+    ].join('\n');
+    fs.writeFileSync(reportPath, md, 'utf8');
+  } catch {}
+
+  emit('harness', 'verify', 'hr_eval', 'sk_const', 'COUNCIL:EXECUTED', 'Toàn bộ 4 Agent đã hoàn tất thực thi & báo cáo kết quả', 'DONE');
+
+  return {
+    topic,
+    results,
+    reportPath: reportPath ? path.relative(projectRoot, reportPath).replace(/\\/g, '/') : ''
   };
 }

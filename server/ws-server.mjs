@@ -72,7 +72,7 @@ function parseWsFrames(buffer) {
   return { frames, remaining: buffer.subarray(offset) };
 }
 
-export function createHarnessServer({ publicDir, historyLimit = 40, getState, getRepos, onAddRepo, onLocalAnalyze, onLocalChat, onLocalBoot, onCouncilStart } = {}) {
+export function createHarnessServer({ publicDir, historyLimit = 40, getState, getRepos, onAddRepo, onLocalAnalyze, onLocalChat, onLocalBoot, onCouncilStart, onCouncilExecute } = {}) {
   const clients = new Set();
   const history = [];
   const activeJobs = new Map(); // source -> latest event
@@ -212,7 +212,7 @@ export function createHarnessServer({ publicDir, historyLimit = 40, getState, ge
       let body = '';
       req.on('data', chunk => {
         body += chunk;
-        if (body.length > 128_000) req.destroy();
+        if (body.length > 12_000_000) req.destroy();
       });
       req.on('end', async () => {
         try {
@@ -248,13 +248,34 @@ export function createHarnessServer({ publicDir, historyLimit = 40, getState, ge
       let body = '';
       req.on('data', chunk => {
         body += chunk;
-        if (body.length > 64_000) req.destroy();
+        if (body.length > 12_000_000) req.destroy();
       });
       req.on('end', async () => {
         try {
           const parsed = body ? JSON.parse(body) : {};
           if (!onCouncilStart) throw new Error('Hội nghị Bàn tròn chưa được cấu hình');
           const result = await onCouncilStart(parsed);
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: true, ...result }));
+        } catch (err) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: err.message }));
+        }
+      });
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/council/execute') {
+      let body = '';
+      req.on('data', chunk => {
+        body += chunk;
+        if (body.length > 12_000_000) req.destroy();
+      });
+      req.on('end', async () => {
+        try {
+          const parsed = body ? JSON.parse(body) : {};
+          if (!onCouncilExecute) throw new Error('Chưa cấu hình thực thi Bàn tròn');
+          const result = await onCouncilExecute(parsed);
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
           res.end(JSON.stringify({ ok: true, ...result }));
         } catch (err) {

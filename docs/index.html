@@ -166,7 +166,7 @@
           <div class="bar">
             <button id="orbitToggleBtn" class="active">Quỹ đạo: Quay</button>
             <button id="autoRotateBtn">Tự xoay: Tắt</button>
-            <button id="soundBtn">🔊 Âm thanh: Tắt</button>
+            <button id="soundBtn">Âm thanh: Tắt</button>
             <button id="axesBtn" class="active">Trục XYZ</button>
             <button id="binaryBtn" class="active">Nhị phân</button>
           </div>
@@ -193,7 +193,7 @@
             <span id="inspCoord">XYZ: (0.00, 0.00, 0.00)</span>
             <span id="inspBin" style="color:var(--fg)">01001000</span>
           </div>
-          <button id="localAnalyzeBtn" class="accent" style="width:100%;display:none">✦ Phân tích tệp này bằng Local AI (0 API)</button>
+          <button id="localAnalyzeBtn" class="accent" style="width:100%;display:none">Phân tích tệp bằng Local AI (0 API)</button>
           <div id="analysisBox" class="analysis-box"></div>
         </div>
 
@@ -208,13 +208,18 @@
 
         <!-- TAB 0: Multi-AI Roundtable Council -->
         <div id="tab-council" class="tab-pane active">
-          <div class="sec-label"><span>Hội nghị Bàn tròn 4 AI (Tự cải tiến)</span><span class="mono">5 VÒNG</span></div>
-          <div style="display:flex;gap:5px">
-            <input id="councilTopicInput" type="text" placeholder="Nhập mục tiêu / bài toán để 4 AI cùng nghị luận..." />
-            <button id="councilStartBtn" class="accent" style="white-space:nowrap">▶ Họp</button>
+          <div class="sec-label"><span>Hội nghị Bàn tròn 4 AI</span><span class="mono">5 VÒNG</span></div>
+          <div id="councilAttachChips" style="display:flex;flex-wrap:wrap;gap:5px"></div>
+          <div style="display:flex;gap:5px;align-items:center">
+            <input id="councilFileInput" type="file" multiple accept="image/*,video/*,audio/*,.pdf,.md,.txt,.json,.js,.mjs,.ts,.tsx,.py,.html,.css,.csv,.doc,.docx" style="display:none" />
+            <button id="councilAttachBtn" title="Đính kèm ảnh, video, tài liệu, mã nguồn" style="padding:5px 8px;display:flex;align-items:center;justify-content:center">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <input id="councilTopicInput" type="text" placeholder="Nhập mục tiêu, đính kèm tài liệu/ảnh/video..." />
+            <button id="councilStartBtn" class="accent" style="white-space:nowrap">Bắt đầu</button>
           </div>
           <div id="councilStatus" class="mono" style="font-size:11px;color:var(--muted)">
-            Vòng 1: Nghiên cứu → Vòng 2: Phản biện → Vòng 3: Chốt Spec → Vòng 4: Giao việc → Vòng 5: Cải tiến
+            Nghiên cứu → Phản biện → Chốt Spec → Duyệt & Thực thi → Cải tiến
           </div>
           <div id="councilOutput" style="display:flex;flex-direction:column;gap:7px;user-select:text"></div>
         </div>
@@ -223,16 +228,21 @@
         <div id="tab-local" class="tab-pane">
           <div class="sec-label">
             <span>Chatbot Local AI (0 API)</span>
-            <button id="bootOllamaBtn" class="accent" style="padding:2px 7px;font-size:11px">⚡ Bật Ollama & Qwen</button>
+            <button id="bootOllamaBtn" class="accent" style="padding:2px 7px;font-size:11px">Bật Ollama & Qwen</button>
           </div>
           <div id="bootStatus" class="mono" style="font-size:10.5px;color:var(--muted)"></div>
-          <div id="chatMessages" style="flex:1;min-height:170px;max-height:290px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px;user-select:text">
+          <div id="chatMessages" style="flex:1;min-height:160px;max-height:270px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px;user-select:text">
             <div class="card-item">
-              <div class="card-msg" style="color:var(--fg)">Xin chào! Tôi là <strong>Local AI Chatbot</strong> gắn trực tiếp vào Não 3D & Hệ hành tinh Repo. Bạn có thể hỏi về cấu trúc repo, luồng dữ liệu, hoặc nhờ giải thích bất kỳ tệp nào (không tốn API).</div>
+              <div class="card-msg" style="color:var(--fg)">Trợ lý <strong>Local AI</strong> kết nối trực tiếp Não 3D & Hệ hành tinh Repo. Bấm dấu <strong>+</strong> để đính kèm tài liệu, ảnh, video hoặc mã nguồn (0 API).</div>
             </div>
           </div>
-          <div style="display:flex;gap:5px;margin-top:4px">
-            <input id="chatInput" type="text" placeholder="Hỏi Local AI về repo hoặc hệ thống..." />
+          <div id="chatAttachChips" style="display:flex;flex-wrap:wrap;gap:5px"></div>
+          <div style="display:flex;gap:5px;margin-top:2px;align-items:center">
+            <input id="chatFileInput" type="file" multiple accept="image/*,video/*,audio/*,.pdf,.md,.txt,.json,.js,.mjs,.ts,.tsx,.py,.html,.css,.csv,.doc,.docx" style="display:none" />
+            <button id="chatAttachBtn" title="Đính kèm ảnh, video, tài liệu" style="padding:5px 8px;display:flex;align-items:center;justify-content:center">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+            <input id="chatInput" type="text" placeholder="Hỏi Local AI về repo, tài liệu, ảnh..." />
             <button id="chatSendBtn" class="accent" style="white-space:nowrap">Gửi</button>
           </div>
 
@@ -245,14 +255,14 @@
 
         <!-- TAB 2: Planetary Repos -->
         <div id="tab-repos" class="tab-pane">
-          <div class="sec-label"><span>Thêm Repo cục bộ thành Hệ Hành Tinh mới</span></div>
+          <div class="sec-label"><span>Thêm Repo cục bộ vào không gian 3D</span></div>
           <div style="display:flex;gap:5px">
             <input id="repoPathInput" type="text" placeholder="Ví dụ: C:\Users\Admin\my-project" />
-            <button id="addRepoBtn" class="active" style="white-space:nowrap">+ Quét</button>
+            <button id="addRepoBtn" class="active" style="white-space:nowrap">Quét</button>
           </div>
           <div id="repoAddStatus" class="mono" style="font-size:11px;color:var(--muted)"></div>
 
-          <button id="traceFlowBtn" class="active" style="width:100%">▶ Bắn xung nhị phân chạy dọc vành đai import</button>
+          <button id="traceFlowBtn" class="active" style="width:100%">Chạy xung nhị phân dọc vành đai import</button>
 
           <div class="sec-label" style="margin-top:4px"><span>Các hệ hành tinh Repo</span><span id="repoCountBadge" class="mono">0</span></div>
           <div id="reposList" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -341,7 +351,7 @@
       let serverState = { specTasks: [], localModels: [], channels: {} };
       
       const IS_CLOUD = !['localhost', '127.0.0.1'].includes(location.hostname);
-      const PRELOADED_REPOS = [{"id":"repo_0","name":"neural-harness-3d","rootPath":"github.com/vtvcab17-max/neural-harness-3d","center":{"x":0,"y":0,"z":0},"rings":[{"ring":1,"name":"Vành đai Lõi (Core / Entry)","radius":0.92,"tiltX":0.16,"tiltZ":0.08,"color":"#60a5fa"},{"ring":2,"name":"Vành đai Giao diện & Spec","radius":1.22,"tiltX":-0.2,"tiltZ":0.12,"color":"#5eead4"},{"ring":3,"name":"Vành đai Kiểm thử & Cấu hình","radius":1.5,"tiltX":0.25,"tiltZ":-0.14,"color":"#4ade80"}],"fileCount":22,"importCount":10,"nodes":[{"id":"repo_0:root","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".","label":"neural-harness-3d","layer":"root","isRoot":true,"bodyType":"star","center":{"x":0,"y":0,"z":0},"orbitRadius":0,"orbitAngle":0,"orbitSpeed":0,"tiltX":0,"tiltZ":0,"x":0,"y":0,"z":0,"size":0},{"id":"repo_0:dir:.claude","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".claude","label":".claude/","layer":"config","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.5,"orbitAngle":0,"orbitSpeed":0.0014,"tiltX":0.25,"tiltZ":-0.14,"x":1.4853239943189558,"y":-0.20931467196635473,"z":0,"size":0},{"id":"repo_0:dir:.specify","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".specify","label":".specify/","layer":"spec","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":0.6981317007977318,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":0.9278533570631924,"y":0.26767660762089807,"z":0.7685690765431707,"size":0},{"id":"repo_0:dir:bin","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bin","label":"bin/","layer":"entry","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":1.3962634015954636,"orbitSpeed":0.0032,"tiltX":0.16,"tiltZ":0.08,"x":0.15924537581115772,"y":-0.13157910296570077,"z":0.8944507560412177,"size":0},{"id":"repo_0:dir:bridge","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bridge","label":"bridge/","layer":"ui","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":2.0943951023931953,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":-0.6056132678708582,"y":0.13687983220783928,"z":1.035490315648925,"size":0},{"id":"repo_0:dir:docs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"docs","label":"docs/","layer":"spec","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":2.792526803190927,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":-1.1381806377365704,"y":-0.054343393073627774,"z":0.40894706393479036,"size":0},{"id":"repo_0:dir:public","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"public","label":"public/","layer":"ui","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":3.490658503988659,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":-1.1381806377365706,"y":-0.22013874077640516,"z":-0.4089470639347901,"size":0},{"id":"repo_0:dir:server","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server","label":"server/","layer":"core","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":4.1887902047863905,"orbitSpeed":0.0032,"tiltX":0.16,"tiltZ":0.08,"x":-0.45852878489920534,"y":0.0901749658504303,"z":-0.7865667941754002,"size":0},{"id":"repo_0:dir:specs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs","label":"specs/","layer":"spec","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":4.886921905584122,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":0.21032728067337772,"y":-0.21333321454727036,"z":-1.1775161404779608,"size":0},{"id":"repo_0:dir:tests","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"tests","label":"tests/","layer":"test","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.5,"orbitAngle":5.585053606381854,"orbitSpeed":0.0014,"tiltX":0.25,"tiltZ":-0.14,"x":1.1378241920793202,"y":0.07819795807120353,"z":-0.9342073493204726,"size":0},{"id":"repo_0:file:bin/harness-emit.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bin/harness-emit.mjs","label":"harness-emit.mjs","layer":"entry","isFile":true,"bodyType":"moon","ext":".mjs","size":1090,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":0.45,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":0.7763956349722441,"y":0.002301787305178625,"z":0.3714395138512995},{"id":"repo_0:file:bin/harness-hook.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bin/harness-hook.mjs","label":"harness-hook.mjs","layer":"entry","isFile":true,"bodyType":"moon","ext":".mjs","size":1721,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":0.933321946706122,"orbitSpeed":0.003104,"tiltX":0.16,"tiltZ":0.08,"x":0.5458030902707284,"y":-0.0740284431916771,"z":0.7298703277055989},{"id":"repo_0:file:bin/install-claude-hooks.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bin/install-claude-hooks.mjs","label":"install-claude-hooks.mjs","layer":"entry","isFile":true,"bodyType":"moon","ext":".mjs","size":2024,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.9750000000000001,"orbitAngle":1.416643893412244,"orbitSpeed":0.0034879999999999998,"tiltX":0.16,"tiltZ":0.08,"x":0.14922527479948253,"y":-0.14152973452526643,"z":0.951132746119137},{"id":"repo_0:file:bridge/web-ai-observer.user.js","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bridge/web-ai-observer.user.js","label":"web-ai-observer.user.js","layer":"core","isFile":true,"bodyType":"moon","ext":".js","size":2499,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":1.8999658401183661,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":-0.2787232146856756,"y":-0.15275692031433627,"z":0.8081039042457667},{"id":"repo_0:file:docs/index.html","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"docs/index.html","label":"index.html","layer":"entry","isFile":true,"bodyType":"moon","ext":".html","size":89808,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":2.3832877868244884,"orbitSpeed":0.003104,"tiltX":0.16,"tiltZ":0.08,"x":-0.6657863473128651,"y":-0.15417369977302972,"z":0.6245954246605822},{"id":"repo_0:file:public/index.html","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"public/index.html","label":"index.html","layer":"entry","isFile":true,"bodyType":"moon","ext":".html","size":69334,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.9750000000000001,"orbitAngle":2.8666097335306104,"orbitSpeed":0.0034879999999999998,"tiltX":0.16,"tiltZ":0.08,"x":-0.9353679096610279,"y":-0.11716773692554808,"z":0.2613607587197748},{"id":"repo_0:file:server/council.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/council.mjs","label":"council.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":9506,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":3.3499316802367325,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":-0.8435883769888501,"y":-0.03912741142661261,"z":-0.1766271900129994},{"id":"repo_0:file:server/index.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/index.mjs","label":"index.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":5959,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":3.833253626942854,"orbitSpeed":0.003104,"tiltX":0.16,"tiltZ":0.08,"x":-0.7063064423995491,"y":0.03686127128503335,"z":-0.579297009723098},{"id":"repo_0:file:server/local-ai.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/local-ai.mjs","label":"local-ai.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":9565,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.9750000000000001,"orbitAngle":4.316575573648977,"orbitSpeed":0.0034879999999999998,"tiltX":0.16,"tiltZ":0.08,"x":-0.3747175600952846,"y":0.1132837144411973,"z":-0.8881256297089488},{"id":"repo_0:file:server/normalizer.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/normalizer.mjs","label":"normalizer.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":4422,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":4.799897520355098,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":0.07535652975725161,"y":0.14332434375364012,"z":-0.8506840144997528},{"id":"repo_0:file:server/repo-scanner.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/repo-scanner.mjs","label":"repo-scanner.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":10895,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":5.283219467061221,"orbitSpeed":0.003104,"tiltX":0.16,"tiltZ":0.08,"x":0.4955146796932869,"y":0.1630599703144073,"z":-0.7642485015282979},{"id":"repo_0:file:server/watchers.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/watchers.mjs","label":"watchers.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":11321,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.9750000000000001,"orbitAngle":5.766541413767342,"orbitSpeed":0.0034879999999999998,"tiltX":0.16,"tiltZ":0.08,"x":0.8450334882065075,"y":0.14447742265701594,"z":-0.4754641888293451},{"id":"repo_0:file:server/ws-server.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/ws-server.mjs","label":"ws-server.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":11636,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":6.249863360473465,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":0.8617548288538514,"y":0.07367909261828565,"z":-0.028450064095143134},{"id":"repo_0:file:.specify/memory/constitution.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".specify/memory/constitution.md","label":"constitution.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":1889,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.165,"orbitAngle":0.9,"orbitSpeed":0.001785,"tiltX":-0.2,"tiltZ":0.12,"x":0.7189678024962374,"y":0.26799349446408066,"z":0.8943850900517412},{"id":"repo_0:file:README.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"README.md","label":"README.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":10403,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":1.9471975511965978,"orbitSpeed":0.0020369999999999997,"tiltX":-0.2,"tiltZ":0.12,"x":-0.44521782819991834,"y":0.17172457144200431,"z":1.111975741681342},{"id":"repo_0:file:specs/001-neural-harness/plan.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs/001-neural-harness/plan.md","label":"plan.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":3259,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.275,"orbitAngle":2.994395102393195,"orbitSpeed":0.0022889999999999994,"tiltX":-0.2,"tiltZ":0.12,"x":-1.2521422981392745,"y":-0.11383134829607408,"z":0.18327232795640663},{"id":"repo_0:file:specs/001-neural-harness/spec.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs/001-neural-harness/spec.md","label":"spec.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":2375,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.165,"orbitAngle":4.0415926535897935,"orbitSpeed":0.001785,"tiltX":-0.2,"tiltZ":0.12,"x":-0.7189678024962373,"y":-0.26799349446408066,"z":-0.8943850900517413},{"id":"repo_0:file:specs/001-neural-harness/tasks.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs/001-neural-harness/tasks.md","label":"tasks.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":1398,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":5.088790204786391,"orbitSpeed":0.0020369999999999997,"tiltX":-0.2,"tiltZ":0.12,"x":0.4452178281999182,"y":-0.17172457144200437,"z":-1.1119757416813423},{"id":"repo_0:file:specs/council/latest-roundtable.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs/council/latest-roundtable.md","label":"latest-roundtable.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":2330,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.275,"orbitAngle":6.135987755982989,"orbitSpeed":0.0022889999999999994,"tiltX":-0.2,"tiltZ":0.12,"x":1.2521422981392747,"y":0.1138313482960743,"z":-0.18327232795640572},{"id":"repo_0:file:.claude/settings.json","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".claude/settings.json","label":"settings.json","layer":"config","isFile":true,"bodyType":"moon","ext":".json","size":826,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.445,"orbitAngle":1.35,"orbitSpeed":0.0011899999999999999,"tiltX":0.25,"tiltZ":-0.14,"x":0.3133683713895595,"y":-0.39298031732151056,"z":1.3660892458418745},{"id":"repo_0:file:package.json","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"package.json","label":"package.json","layer":"config","isFile":true,"bodyType":"moon","ext":".json","size":443,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.5,"orbitAngle":3.4443951023931954,"orbitSpeed":0.001358,"tiltX":0.25,"tiltZ":-0.14,"x":-1.4177485234124065,"y":0.310454235448291,"z":-0.43338918407258653},{"id":"repo_0:file:tests/harness.test.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"tests/harness.test.mjs","label":"harness.test.mjs","layer":"test","isFile":true,"bodyType":"moon","ext":".mjs","size":3396,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.555,"orbitAngle":5.538790204786391,"orbitSpeed":0.0015259999999999998,"tiltX":0.25,"tiltZ":-0.14,"x":1.1325092328158914,"y":0.10105821658869646,"z":-1.020802077990621}],"edges":[{"from":"repo_0:root","to":"repo_0:dir:.claude","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:.specify","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:bin","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:bridge","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:docs","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:public","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:server","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:specs","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:tests","kind":"gravity"},{"from":"repo_0:dir:bin","to":"repo_0:file:bin/harness-emit.mjs","kind":"hierarchy"},{"from":"repo_0:dir:bin","to":"repo_0:file:bin/harness-hook.mjs","kind":"hierarchy"},{"from":"repo_0:dir:bin","to":"repo_0:file:bin/install-claude-hooks.mjs","kind":"hierarchy"},{"from":"repo_0:dir:bridge","to":"repo_0:file:bridge/web-ai-observer.user.js","kind":"hierarchy"},{"from":"repo_0:dir:docs","to":"repo_0:file:docs/index.html","kind":"hierarchy"},{"from":"repo_0:dir:public","to":"repo_0:file:public/index.html","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/council.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/index.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/local-ai.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/normalizer.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/repo-scanner.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/watchers.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/ws-server.mjs","kind":"hierarchy"},{"from":"repo_0:dir:.specify","to":"repo_0:file:.specify/memory/constitution.md","kind":"hierarchy"},{"from":"repo_0:root","to":"repo_0:file:README.md","kind":"hierarchy"},{"from":"repo_0:dir:specs","to":"repo_0:file:specs/001-neural-harness/plan.md","kind":"hierarchy"},{"from":"repo_0:dir:specs","to":"repo_0:file:specs/001-neural-harness/spec.md","kind":"hierarchy"},{"from":"repo_0:dir:specs","to":"repo_0:file:specs/001-neural-harness/tasks.md","kind":"hierarchy"},{"from":"repo_0:dir:specs","to":"repo_0:file:specs/council/latest-roundtable.md","kind":"hierarchy"},{"from":"repo_0:dir:.claude","to":"repo_0:file:.claude/settings.json","kind":"hierarchy"},{"from":"repo_0:root","to":"repo_0:file:package.json","kind":"hierarchy"},{"from":"repo_0:dir:tests","to":"repo_0:file:tests/harness.test.mjs","kind":"hierarchy"},{"from":"repo_0:file:server/council.mjs","to":"repo_0:file:server/local-ai.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/ws-server.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/watchers.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/repo-scanner.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/local-ai.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/council.mjs","kind":"import"},{"from":"repo_0:file:server/ws-server.mjs","to":"repo_0:file:server/normalizer.mjs","kind":"import"},{"from":"repo_0:file:tests/harness.test.mjs","to":"repo_0:file:server/normalizer.mjs","kind":"import"},{"from":"repo_0:file:tests/harness.test.mjs","to":"repo_0:file:server/ws-server.mjs","kind":"import"},{"from":"repo_0:file:tests/harness.test.mjs","to":"repo_0:file:server/repo-scanner.mjs","kind":"import"}]}];
+      const PRELOADED_REPOS = [{"id":"repo_0","name":"neural-harness-3d","rootPath":"github.com/vtvcab17-max/neural-harness-3d","center":{"x":0,"y":0,"z":0},"rings":[{"ring":1,"name":"Vành đai Lõi (Core / Entry)","radius":0.92,"tiltX":0.16,"tiltZ":0.08,"color":"#60a5fa"},{"ring":2,"name":"Vành đai Giao diện & Spec","radius":1.22,"tiltX":-0.2,"tiltZ":0.12,"color":"#5eead4"},{"ring":3,"name":"Vành đai Kiểm thử & Cấu hình","radius":1.5,"tiltX":0.25,"tiltZ":-0.14,"color":"#4ade80"}],"fileCount":22,"importCount":10,"nodes":[{"id":"repo_0:root","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".","label":"neural-harness-3d","layer":"root","isRoot":true,"bodyType":"star","center":{"x":0,"y":0,"z":0},"orbitRadius":0,"orbitAngle":0,"orbitSpeed":0,"tiltX":0,"tiltZ":0,"x":0,"y":0,"z":0,"size":0},{"id":"repo_0:dir:.claude","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".claude","label":".claude/","layer":"config","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.5,"orbitAngle":0,"orbitSpeed":0.0014,"tiltX":0.25,"tiltZ":-0.14,"x":1.4853239943189558,"y":-0.20931467196635473,"z":0,"size":0},{"id":"repo_0:dir:.specify","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".specify","label":".specify/","layer":"spec","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":0.6981317007977318,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":0.9278533570631924,"y":0.26767660762089807,"z":0.7685690765431707,"size":0},{"id":"repo_0:dir:bin","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bin","label":"bin/","layer":"entry","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":1.3962634015954636,"orbitSpeed":0.0032,"tiltX":0.16,"tiltZ":0.08,"x":0.15924537581115772,"y":-0.13157910296570077,"z":0.8944507560412177,"size":0},{"id":"repo_0:dir:bridge","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bridge","label":"bridge/","layer":"ui","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":2.0943951023931953,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":-0.6056132678708582,"y":0.13687983220783928,"z":1.035490315648925,"size":0},{"id":"repo_0:dir:docs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"docs","label":"docs/","layer":"spec","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":2.792526803190927,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":-1.1381806377365704,"y":-0.054343393073627774,"z":0.40894706393479036,"size":0},{"id":"repo_0:dir:public","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"public","label":"public/","layer":"ui","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":3.490658503988659,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":-1.1381806377365706,"y":-0.22013874077640516,"z":-0.4089470639347901,"size":0},{"id":"repo_0:dir:server","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server","label":"server/","layer":"core","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":4.1887902047863905,"orbitSpeed":0.0032,"tiltX":0.16,"tiltZ":0.08,"x":-0.45852878489920534,"y":0.0901749658504303,"z":-0.7865667941754002,"size":0},{"id":"repo_0:dir:specs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs","label":"specs/","layer":"spec","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":4.886921905584122,"orbitSpeed":0.0021,"tiltX":-0.2,"tiltZ":0.12,"x":0.21032728067337772,"y":-0.21333321454727036,"z":-1.1775161404779608,"size":0},{"id":"repo_0:dir:tests","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"tests","label":"tests/","layer":"test","isDir":true,"bodyType":"planet","center":{"x":0,"y":0,"z":0},"orbitRadius":1.5,"orbitAngle":5.585053606381854,"orbitSpeed":0.0014,"tiltX":0.25,"tiltZ":-0.14,"x":1.1378241920793202,"y":0.07819795807120353,"z":-0.9342073493204726,"size":0},{"id":"repo_0:file:bin/harness-emit.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bin/harness-emit.mjs","label":"harness-emit.mjs","layer":"entry","isFile":true,"bodyType":"moon","ext":".mjs","size":1090,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":0.45,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":0.7763956349722441,"y":0.002301787305178625,"z":0.3714395138512995},{"id":"repo_0:file:bin/harness-hook.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bin/harness-hook.mjs","label":"harness-hook.mjs","layer":"entry","isFile":true,"bodyType":"moon","ext":".mjs","size":1721,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":0.933321946706122,"orbitSpeed":0.003104,"tiltX":0.16,"tiltZ":0.08,"x":0.5458030902707284,"y":-0.0740284431916771,"z":0.7298703277055989},{"id":"repo_0:file:bin/install-claude-hooks.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bin/install-claude-hooks.mjs","label":"install-claude-hooks.mjs","layer":"entry","isFile":true,"bodyType":"moon","ext":".mjs","size":2024,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.9750000000000001,"orbitAngle":1.416643893412244,"orbitSpeed":0.0034879999999999998,"tiltX":0.16,"tiltZ":0.08,"x":0.14922527479948253,"y":-0.14152973452526643,"z":0.951132746119137},{"id":"repo_0:file:bridge/web-ai-observer.user.js","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"bridge/web-ai-observer.user.js","label":"web-ai-observer.user.js","layer":"core","isFile":true,"bodyType":"moon","ext":".js","size":2499,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":1.8999658401183661,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":-0.2787232146856756,"y":-0.15275692031433627,"z":0.8081039042457667},{"id":"repo_0:file:docs/index.html","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"docs/index.html","label":"index.html","layer":"entry","isFile":true,"bodyType":"moon","ext":".html","size":90689,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":2.3832877868244884,"orbitSpeed":0.003104,"tiltX":0.16,"tiltZ":0.08,"x":-0.6657863473128651,"y":-0.15417369977302972,"z":0.6245954246605822},{"id":"repo_0:file:public/index.html","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"public/index.html","label":"index.html","layer":"entry","isFile":true,"bodyType":"moon","ext":".html","size":76723,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.9750000000000001,"orbitAngle":2.8666097335306104,"orbitSpeed":0.0034879999999999998,"tiltX":0.16,"tiltZ":0.08,"x":-0.9353679096610279,"y":-0.11716773692554808,"z":0.2613607587197748},{"id":"repo_0:file:server/council.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/council.mjs","label":"council.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":12572,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":3.3499316802367325,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":-0.8435883769888501,"y":-0.03912741142661261,"z":-0.1766271900129994},{"id":"repo_0:file:server/index.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/index.mjs","label":"index.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":6909,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":3.833253626942854,"orbitSpeed":0.003104,"tiltX":0.16,"tiltZ":0.08,"x":-0.7063064423995491,"y":0.03686127128503335,"z":-0.579297009723098},{"id":"repo_0:file:server/local-ai.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/local-ai.mjs","label":"local-ai.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":9565,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.9750000000000001,"orbitAngle":4.316575573648977,"orbitSpeed":0.0034879999999999998,"tiltX":0.16,"tiltZ":0.08,"x":-0.3747175600952846,"y":0.1132837144411973,"z":-0.8881256297089488},{"id":"repo_0:file:server/normalizer.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/normalizer.mjs","label":"normalizer.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":4422,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":4.799897520355098,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":0.07535652975725161,"y":0.14332434375364012,"z":-0.8506840144997528},{"id":"repo_0:file:server/repo-scanner.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/repo-scanner.mjs","label":"repo-scanner.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":10895,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.92,"orbitAngle":5.283219467061221,"orbitSpeed":0.003104,"tiltX":0.16,"tiltZ":0.08,"x":0.4955146796932869,"y":0.1630599703144073,"z":-0.7642485015282979},{"id":"repo_0:file:server/watchers.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/watchers.mjs","label":"watchers.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":11321,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.9750000000000001,"orbitAngle":5.766541413767342,"orbitSpeed":0.0034879999999999998,"tiltX":0.16,"tiltZ":0.08,"x":0.8450334882065075,"y":0.14447742265701594,"z":-0.4754641888293451},{"id":"repo_0:file:server/ws-server.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"server/ws-server.mjs","label":"ws-server.mjs","layer":"core","isFile":true,"bodyType":"moon","ext":".mjs","size":12490,"center":{"x":0,"y":0,"z":0},"orbitRadius":0.865,"orbitAngle":6.249863360473465,"orbitSpeed":0.00272,"tiltX":0.16,"tiltZ":0.08,"x":0.8617548288538514,"y":0.07367909261828565,"z":-0.028450064095143134},{"id":"repo_0:file:.specify/memory/constitution.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".specify/memory/constitution.md","label":"constitution.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":1889,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.165,"orbitAngle":0.9,"orbitSpeed":0.001785,"tiltX":-0.2,"tiltZ":0.12,"x":0.7189678024962374,"y":0.26799349446408066,"z":0.8943850900517412},{"id":"repo_0:file:README.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"README.md","label":"README.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":10403,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":1.9471975511965978,"orbitSpeed":0.0020369999999999997,"tiltX":-0.2,"tiltZ":0.12,"x":-0.44521782819991834,"y":0.17172457144200431,"z":1.111975741681342},{"id":"repo_0:file:specs/001-neural-harness/plan.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs/001-neural-harness/plan.md","label":"plan.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":3259,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.275,"orbitAngle":2.994395102393195,"orbitSpeed":0.0022889999999999994,"tiltX":-0.2,"tiltZ":0.12,"x":-1.2521422981392745,"y":-0.11383134829607408,"z":0.18327232795640663},{"id":"repo_0:file:specs/001-neural-harness/spec.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs/001-neural-harness/spec.md","label":"spec.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":2375,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.165,"orbitAngle":4.0415926535897935,"orbitSpeed":0.001785,"tiltX":-0.2,"tiltZ":0.12,"x":-0.7189678024962373,"y":-0.26799349446408066,"z":-0.8943850900517413},{"id":"repo_0:file:specs/001-neural-harness/tasks.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs/001-neural-harness/tasks.md","label":"tasks.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":1398,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.22,"orbitAngle":5.088790204786391,"orbitSpeed":0.0020369999999999997,"tiltX":-0.2,"tiltZ":0.12,"x":0.4452178281999182,"y":-0.17172457144200437,"z":-1.1119757416813423},{"id":"repo_0:file:specs/council/latest-roundtable.md","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"specs/council/latest-roundtable.md","label":"latest-roundtable.md","layer":"spec","isFile":true,"bodyType":"moon","ext":".md","size":2330,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.275,"orbitAngle":6.135987755982989,"orbitSpeed":0.0022889999999999994,"tiltX":-0.2,"tiltZ":0.12,"x":1.2521422981392747,"y":0.1138313482960743,"z":-0.18327232795640572},{"id":"repo_0:file:.claude/settings.json","repoId":"repo_0","repoName":"neural-harness-3d","relPath":".claude/settings.json","label":"settings.json","layer":"config","isFile":true,"bodyType":"moon","ext":".json","size":826,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.445,"orbitAngle":1.35,"orbitSpeed":0.0011899999999999999,"tiltX":0.25,"tiltZ":-0.14,"x":0.3133683713895595,"y":-0.39298031732151056,"z":1.3660892458418745},{"id":"repo_0:file:package.json","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"package.json","label":"package.json","layer":"config","isFile":true,"bodyType":"moon","ext":".json","size":443,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.5,"orbitAngle":3.4443951023931954,"orbitSpeed":0.001358,"tiltX":0.25,"tiltZ":-0.14,"x":-1.4177485234124065,"y":0.310454235448291,"z":-0.43338918407258653},{"id":"repo_0:file:tests/harness.test.mjs","repoId":"repo_0","repoName":"neural-harness-3d","relPath":"tests/harness.test.mjs","label":"harness.test.mjs","layer":"test","isFile":true,"bodyType":"moon","ext":".mjs","size":3396,"center":{"x":0,"y":0,"z":0},"orbitRadius":1.555,"orbitAngle":5.538790204786391,"orbitSpeed":0.0015259999999999998,"tiltX":0.25,"tiltZ":-0.14,"x":1.1325092328158914,"y":0.10105821658869646,"z":-1.020802077990621}],"edges":[{"from":"repo_0:root","to":"repo_0:dir:.claude","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:.specify","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:bin","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:bridge","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:docs","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:public","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:server","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:specs","kind":"gravity"},{"from":"repo_0:root","to":"repo_0:dir:tests","kind":"gravity"},{"from":"repo_0:dir:bin","to":"repo_0:file:bin/harness-emit.mjs","kind":"hierarchy"},{"from":"repo_0:dir:bin","to":"repo_0:file:bin/harness-hook.mjs","kind":"hierarchy"},{"from":"repo_0:dir:bin","to":"repo_0:file:bin/install-claude-hooks.mjs","kind":"hierarchy"},{"from":"repo_0:dir:bridge","to":"repo_0:file:bridge/web-ai-observer.user.js","kind":"hierarchy"},{"from":"repo_0:dir:docs","to":"repo_0:file:docs/index.html","kind":"hierarchy"},{"from":"repo_0:dir:public","to":"repo_0:file:public/index.html","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/council.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/index.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/local-ai.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/normalizer.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/repo-scanner.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/watchers.mjs","kind":"hierarchy"},{"from":"repo_0:dir:server","to":"repo_0:file:server/ws-server.mjs","kind":"hierarchy"},{"from":"repo_0:dir:.specify","to":"repo_0:file:.specify/memory/constitution.md","kind":"hierarchy"},{"from":"repo_0:root","to":"repo_0:file:README.md","kind":"hierarchy"},{"from":"repo_0:dir:specs","to":"repo_0:file:specs/001-neural-harness/plan.md","kind":"hierarchy"},{"from":"repo_0:dir:specs","to":"repo_0:file:specs/001-neural-harness/spec.md","kind":"hierarchy"},{"from":"repo_0:dir:specs","to":"repo_0:file:specs/001-neural-harness/tasks.md","kind":"hierarchy"},{"from":"repo_0:dir:specs","to":"repo_0:file:specs/council/latest-roundtable.md","kind":"hierarchy"},{"from":"repo_0:dir:.claude","to":"repo_0:file:.claude/settings.json","kind":"hierarchy"},{"from":"repo_0:root","to":"repo_0:file:package.json","kind":"hierarchy"},{"from":"repo_0:dir:tests","to":"repo_0:file:tests/harness.test.mjs","kind":"hierarchy"},{"from":"repo_0:file:server/council.mjs","to":"repo_0:file:server/local-ai.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/ws-server.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/watchers.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/repo-scanner.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/local-ai.mjs","kind":"import"},{"from":"repo_0:file:server/index.mjs","to":"repo_0:file:server/council.mjs","kind":"import"},{"from":"repo_0:file:server/ws-server.mjs","to":"repo_0:file:server/normalizer.mjs","kind":"import"},{"from":"repo_0:file:tests/harness.test.mjs","to":"repo_0:file:server/normalizer.mjs","kind":"import"},{"from":"repo_0:file:tests/harness.test.mjs","to":"repo_0:file:server/ws-server.mjs","kind":"import"},{"from":"repo_0:file:tests/harness.test.mjs","to":"repo_0:file:server/repo-scanner.mjs","kind":"import"}]}];
 
       let repoGraphs = [];
 
@@ -570,18 +580,18 @@
         const hint = document.getElementById('axisHint');
         if (viewMode === 'repo') {
           box.innerHTML = `
-            <div class="legend-item"><span class="swatch" style="background:var(--claude);box-shadow:0 0 8px var(--claude)"></span>★ Ngôi sao lõi: Thư mục gốc Repo</div>
-            <div class="legend-item"><span class="swatch" style="background:#60a5fa;box-shadow:0 0 6px #60a5fa"></span>◎ Vành đai 1 (Trong): Core Server & Entry</div>
-            <div class="legend-item"><span class="swatch" style="background:#5eead4;box-shadow:0 0 6px #5eead4"></span>◎ Vành đai 2 (Giữa): Giao diện UI & Spec-Kit</div>
-            <div class="legend-item"><span class="swatch" style="background:#4ade80;box-shadow:0 0 6px #4ade80"></span>◎ Vành đai 3 (Ngoài): Tests & Cấu hình</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--claude);box-shadow:0 0 8px var(--claude)"></span>Lõi trung tâm: Thư mục gốc Repo</div>
+            <div class="legend-item"><span class="swatch" style="background:#60a5fa;box-shadow:0 0 6px #60a5fa"></span>Vành đai 1 (Trong): Core Server & Entry</div>
+            <div class="legend-item"><span class="swatch" style="background:#5eead4;box-shadow:0 0 6px #5eead4"></span>Vành đai 2 (Giữa): Giao diện UI & Spec-Kit</div>
+            <div class="legend-item"><span class="swatch" style="background:#4ade80;box-shadow:0 0 6px #4ade80"></span>Vành đai 3 (Ngoài): Tests & Cấu hình</div>
           `;
-          hint.textContent = 'Hệ hành tinh Repo trên trục X·Y·Z | Bấm hành tinh để dùng Local AI phân tích';
+          hint.textContent = 'Hệ hành tinh Repo trên trục X·Y·Z | Bấm vào nút để phân tích bằng Local AI';
         } else {
           box.innerHTML = `
             <div class="legend-item"><span class="swatch" style="background:var(--claude);box-shadow:0 0 7px var(--claude)"></span>-X Trái: Claude Cortex</div>
             <div class="legend-item"><span class="swatch" style="background:var(--chatgpt);box-shadow:0 0 7px var(--chatgpt)"></span>+X Phải: ChatGPT Cortex</div>
             <div class="legend-item"><span class="swatch" style="background:var(--antigravity);box-shadow:0 0 7px var(--antigravity)"></span>+Y Đỉnh: Antigravity Orchestrator</div>
-            <div class="legend-item"><span class="swatch" style="background:var(--local);box-shadow:0 0 7px var(--local)"></span>-Y/-Z Tiểu não: Local LLM (Ollama/LM Studio)</div>
+            <div class="legend-item"><span class="swatch" style="background:var(--local);box-shadow:0 0 7px var(--local)"></span>-Y/-Z Tiểu não: Local LLM (Ollama / LM Studio)</div>
             <div class="legend-item"><span class="swatch" style="background:var(--speckit);box-shadow:0 0 7px var(--speckit)"></span>+Z Trước: Spec-Kit Memory</div>
           `;
           hint.textContent = 'X(Hoành) · Y(Tung) · Z(Cao) | Drag xoay · Scroll zoom';
@@ -596,8 +606,8 @@
         rList.innerHTML = repoGraphs.map(g => `
           <div class="card-item">
             <div class="card-head">
-              <span style="font-weight:600;color:var(--fg)">★ ${g.name}</span>
-              <span class="status-pill run">${g.fileCount} vệ tinh · ${g.importCount} import</span>
+              <span style="font-weight:600;color:var(--fg)">${g.name}</span>
+              <span class="status-pill run">${g.fileCount} tệp · ${g.importCount} import</span>
             </div>
             <div class="mono" style="font-size:10px;color:var(--muted);word-break:break-all">${g.rootPath}</div>
           </div>
@@ -606,15 +616,15 @@
         const fileNodes = repoNodes.filter(n => n.isFile || n.isDir);
         fList.innerHTML = fileNodes.slice(0, 45).map(n => {
           const col = COLORS[n.layer] || COLORS.core;
-          const icon = n.isDir ? '🪐' : '•';
+          const tag = n.isDir ? 'DIR' : n.layer.toUpperCase();
           return `
             <div class="card-item clickable file-pick" data-id="${n.id}" style="padding:6px 8px">
               <div class="card-head" style="margin:0">
                 <span style="display:flex;align-items:center;gap:6px;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">
                   <span class="swatch" style="background:${col}"></span>
-                  <span>${icon} ${n.relPath}</span>
+                  <span>${n.relPath}</span>
                 </span>
-                <span class="mono" style="font-size:10px;color:var(--muted)">${n.layer.toUpperCase()}</span>
+                <span class="mono" style="font-size:10px;color:var(--muted)">${tag}</span>
               </div>
             </div>
           `;
@@ -761,8 +771,8 @@
             specTasks: [
               { done: true, title: 'T01 — Spec-Kit Constitution, /specify, /plan, /tasks' },
               { done: true, title: 'T02 — Unified 3D Cosmic Neural Brain + Planetary Repo Rings' },
-              { done: true, title: 'T03 — Zero-API Local Watchers (Claude, ChatGPT, Antigravity, Ollama)' },
-              { done: true, title: 'T04 — 5-Phase Multi-AI Roundtable Council' }
+              { done: true, title: 'T03 — Multimodal Attachments (+ File/Image/Video/Doc)' },
+              { done: true, title: 'T04 — 5-Phase Multi-AI Roundtable + Approve & Execute' }
             ],
             localModels: [
               { engine: 'Ollama', name: 'qwen2.5-coder:7b (Cloud Demo)', status: 'READY' }
@@ -1019,6 +1029,14 @@
 
         ctx.clearRect(0, 0, width, height);
 
+        // Subtle atmospheric volumetric core glow
+        const bgGrad = ctx.createRadialGradient(width * 0.5, height * 0.5, 10, width * 0.5, height * 0.5, Math.min(width, height) * 0.55);
+        bgGrad.addColorStop(0, 'rgba(96, 165, 250, 0.08)');
+        bgGrad.addColorStop(0.45, 'rgba(245, 194, 107, 0.03)');
+        bgGrad.addColorStop(1, 'rgba(5, 7, 11, 0)');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, width, height);
+
         // Minimalist Starfield
         for (const s of stars) {
           const p = project(s.x, s.y, s.z);
@@ -1142,12 +1160,73 @@
         chatMessages.scrollTop = chatMessages.scrollHeight;
       }
 
+      // --- Multimodal Attachment Manager (Images, Videos, Audio, Documents, Code) ---
+      function bindAttachmentPicker(btnId, inputId, chipsId) {
+        const list = [];
+        const btn = document.getElementById(btnId);
+        const input = document.getElementById(inputId);
+        const chips = document.getElementById(chipsId);
+
+        function renderChips() {
+          chips.innerHTML = list.map((a, idx) => {
+            const typeTag = a.mime.startsWith('image/') ? 'IMG'
+              : a.mime.startsWith('video/') ? 'VID'
+              : a.mime.startsWith('audio/') ? 'AUD'
+              : 'DOC';
+            const thumb = a.previewUrl
+              ? `<img src="${a.previewUrl}" style="width:18px;height:18px;object-fit:cover;border-radius:3px" />`
+              : `<span class="mono" style="font-size:9px;padding:1px 4px;border-radius:3px;background:var(--content);color:var(--antigravity)">${typeTag}</span>`;
+            return `
+              <span style="display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:6px;border:1px solid var(--border);background:rgba(20,26,36,0.8);font-size:11px;max-width:100%">
+                ${thumb}
+                <span style="max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${a.name}</span>
+                <button data-rm="${idx}" style="border:none;padding:0 2px;font-size:11px;color:var(--muted)">×</button>
+              </span>
+            `;
+          }).join('');
+          chips.querySelectorAll('button[data-rm]').forEach(b => {
+            b.addEventListener('click', () => {
+              list.splice(Number(b.dataset.rm), 1);
+              renderChips();
+            });
+          });
+        }
+
+        btn.addEventListener('click', () => input.click());
+        input.addEventListener('change', async () => {
+          for (const file of Array.from(input.files || [])) {
+            const item = { name: file.name, mime: file.type || 'application/octet-stream', size: file.size };
+            if (file.type.startsWith('image/')) {
+              item.previewUrl = URL.createObjectURL(file);
+            } else if (file.type.startsWith('text/') || /\.(md|txt|json|js|mjs|ts|tsx|py|html|css|csv)$/i.test(file.name)) {
+              try { item.textSnippet = (await file.text()).slice(0, 3000); } catch {}
+            }
+            list.push(item);
+          }
+          input.value = '';
+          renderChips();
+        });
+
+        return {
+          getPayload: () => list.map(({ name, mime, size, textSnippet }) => ({ name, mime, size, textSnippet })),
+          clear: () => { list.length = 0; renderChips(); }
+        };
+      }
+
+      const councilFiles = bindAttachmentPicker('councilAttachBtn', 'councilFileInput', 'councilAttachChips');
+      const chatFiles = bindAttachmentPicker('chatAttachBtn', 'chatFileInput', 'chatAttachChips');
+
       async function sendLocalChat() {
         const msg = chatInput.value.trim();
-        if (!msg) return;
+        const attachments = chatFiles.getPayload();
+        if (!msg && !attachments.length) return;
+        const displayMsg = attachments.length
+          ? `${msg}${msg ? '\n' : ''}[Đính kèm: ${attachments.map(a => a.name).join(', ')}]`
+          : msg;
         chatInput.value = '';
-        appendChatBubble('user', msg);
-        chatHistory.push({ role: 'user', content: msg });
+        chatFiles.clear();
+        appendChatBubble('user', displayMsg);
+        chatHistory.push({ role: 'user', content: displayMsg });
         chatSendBtn.disabled = true;
         chatSendBtn.textContent = '...';
         playNeuralTone('local');
@@ -1156,7 +1235,7 @@
           const res = await fetch('/local/chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ message: msg, history: chatHistory })
+            body: JSON.stringify({ message: msg || 'Phân tích các tệp đính kèm', history: chatHistory, attachments })
           });
           const data = await res.json();
           if (!data.ok) throw new Error(data.error);
@@ -1181,22 +1260,22 @@
       const bootStatus = document.getElementById('bootStatus');
       bootOllamaBtn.addEventListener('click', async () => {
         bootOllamaBtn.disabled = true;
-        bootOllamaBtn.textContent = '⏳ Đang bật...';
+        bootOllamaBtn.textContent = 'Đang bật...';
         bootStatus.textContent = 'Đang khởi động Ollama ngầm & nạp model Qwen...';
         try {
           const res = await fetch('/local/boot', { method: 'POST' });
           const data = await res.json();
-          bootStatus.textContent = data.ok ? `✓ ${data.message}` : `✕ ${data.error}`;
+          bootStatus.textContent = data.ok ? `OK · ${data.message}` : `ERR · ${data.error}`;
           if (data.ok) playNeuralTone('local');
         } catch (err) {
-          bootStatus.textContent = `✕ Lỗi: ${err.message}`;
+          bootStatus.textContent = `ERR · ${err.message}`;
         } finally {
           bootOllamaBtn.disabled = false;
-          bootOllamaBtn.textContent = '⚡ Bật Ollama & Qwen';
+          bootOllamaBtn.textContent = 'Bật Ollama & Qwen';
         }
       });
 
-      // --- Multi-AI Roundtable Council ---
+      // --- Multi-AI Roundtable Council + Approve & Execute ---
       const councilTopicInput = document.getElementById('councilTopicInput');
       const councilStartBtn = document.getElementById('councilStartBtn');
       const councilStatus = document.getElementById('councilStatus');
@@ -1205,52 +1284,53 @@
 
       async function startCouncil(topicOverride) {
         const topic = (topicOverride || councilTopicInput.value).trim();
-        if (!topic) return;
+        const attachments = councilFiles.getPayload();
+        if (!topic && !attachments.length) return;
+        const effectiveTopic = topic || `Phân tích & xử lý: ${attachments.map(a => a.name).join(', ')}`;
         councilRound++;
         councilStartBtn.disabled = true;
         councilStartBtn.textContent = 'Đang họp...';
-        councilStatus.textContent = `Vòng họp #${councilRound}: 4 AI đang nghiên cứu, phản biện chéo & phân giao nhiệm vụ...`;
+        councilStatus.textContent = `Vòng #${councilRound}: 4 AI đang nghiên cứu, phản biện chéo & lập kế hoạch...`;
         playNeuralTone('antigravity');
 
         try {
           let data;
           if (IS_CLOUD) {
+            const attNote = attachments.length ? ' (kèm ' + attachments.map(a => a.name).join(', ') + ')' : '';
             data = {
               ok: true,
               savedPath: 'specs/council/latest-roundtable.md',
               proposals: [
-                { member: 'claude', name: 'Claude', engine: 'cloud-sim', text: 'Tách kiến trúc thành lõi trung tâm rõ ràng, chuẩn hóa schema NeuralEvent và đảm bảo zero-dependency.' },
-                { member: 'chatgpt', name: 'ChatGPT', engine: 'cloud-sim', text: 'Kiểm thử các edge-case kết nối WebSocket, timeout khi nạp model local và bảo vệ đầu vào.' },
-                { member: 'antigravity', name: 'Gemini / Antigravity', engine: 'cloud-sim', text: 'Hợp nhất Não AI ở lõi (0,0,0) cùng 3 vành đai hành tinh Repo quay bao quanh theo chuẩn Spec-Kit.' },
-                { member: 'local', name: 'Local AI (Qwen)', engine: 'cloud-sim', text: 'Tối ưu xử lý cục bộ 0 API key, giữ model nóng trong RAM để phản hồi nhanh và bảo mật mã nguồn.' }
+                { member: 'claude', name: 'Claude', engine: 'cloud-sim', text: 'Tách kiến trúc thành module độc lập cho: ' + effectiveTopic + attNote },
+                { member: 'chatgpt', name: 'ChatGPT', engine: 'cloud-sim', text: 'Kiểm định edge-cases, bảo mật dữ liệu đầu vào và viết bộ test tự động.' },
+                { member: 'antigravity', name: 'Gemini / Antigravity', engine: 'cloud-sim', text: 'Đồng bộ Spec-Kit, ánh xạ luồng dữ liệu lên Hệ hành tinh Repo 3D.' },
+                { member: 'local', name: 'Local AI (Qwen)', engine: 'cloud-sim', text: 'Tối ưu xử lý cục bộ 0 API, phản hồi nhanh và bảo mật tuyệt đối.' }
               ],
               critiques: [
-                { name: 'ChatGPT (Phản biện)', engine: 'cloud-sim', text: 'Cần cơ chế fallback mượt khi chạy trên Cloudflare Pages / GitHub Pages không có server Node cục bộ.' },
-                { name: 'Gemini / Antigravity (Chốt & Tối ưu)', engine: 'cloud-sim', text: 'Chốt phương án kiến trúc lai: chạy tĩnh tức thì trên Cloudflare/GitHub Pages và tự nối WebSocket khi chạy local.' }
+                { name: 'ChatGPT (Phản biện)', engine: 'cloud-sim', text: 'Cần xác thực định dạng tệp đính kèm và xử lý mượt khi chạy song song 4 agent.' },
+                { name: 'Gemini / Antigravity (Chốt & Tối ưu)', engine: 'cloud-sim', text: 'Chốt phương án hợp nhất: triển khai theo 4 tác vụ độc lập, chờ người dùng bấm Duyệt để thực thi.' }
               ],
               assignments: [
-                { owner: 'Claude', source: 'claude', task: 'Triển khai lõi kiến trúc cho: ' + topic },
-                { owner: 'ChatGPT', source: 'chatgpt', task: 'Viết bộ test & kiểm định edge-cases cho: ' + topic },
-                { owner: 'Antigravity', source: 'antigravity', task: 'Đồng bộ Spec-Kit, Repo 3D & xuất bản Cloudflare/GitHub' },
+                { owner: 'Claude', source: 'claude', task: 'Thiết kế & viết mã cốt lõi cho: ' + effectiveTopic },
+                { owner: 'ChatGPT', source: 'chatgpt', task: 'Viết test edge-case & rà soát bảo mật' },
+                { owner: 'Antigravity', source: 'antigravity', task: 'Tích hợp vào Repo 3D & cập nhật Spec-Kit' },
                 { owner: 'Local AI', source: 'local', task: 'Giám sát tốc độ & đề xuất cải tiến vòng lặp tiếp theo' }
               ]
             };
-            handleNeuralEvent({ source: 'claude', eventType: 'think', fromNode: 'hr_bus', toNode: 'cl_think', tag: 'CLAUDE:RESEARCH', summary: 'Nghiên cứu: ' + topic, binary: '0100001101001100', channel: 'council' });
+            handleNeuralEvent({ source: 'claude', eventType: 'think', fromNode: 'hr_bus', toNode: 'cl_think', tag: 'CLAUDE:RESEARCH', summary: 'Nghiên cứu: ' + effectiveTopic, binary: '0100001101001100', channel: 'council' });
             handleNeuralEvent({ source: 'chatgpt', eventType: 'think', fromNode: 'cl_think', toNode: 'gp_reason', tag: 'CHATGPT:DEBATE', summary: 'Phản biện chéo phương án', binary: '0100011101010000', channel: 'council' });
-            handleNeuralEvent({ source: 'antigravity', eventType: 'tool', fromNode: 'gp_reason', toNode: 'ag_think', tag: 'ANTIGRAVITY:SYNTH', summary: 'Chốt phương án & phân giao nhiệm vụ', binary: '0100000101000111', channel: 'council' });
-            handleNeuralEvent({ source: 'local', eventType: 'response', fromNode: 'ag_think', toNode: 'lc_infer', tag: 'LOCAL:VERIFY', summary: 'Hoàn tất vòng cải tiến', binary: '0100110001000011', channel: 'council' });
-            traceFullRepoFlow();
+            handleNeuralEvent({ source: 'antigravity', eventType: 'tool', fromNode: 'gp_reason', toNode: 'ag_think', tag: 'ANTIGRAVITY:SYNTH', summary: 'Chốt phương án — chờ duyệt thực thi', binary: '0100000101000111', channel: 'council' });
           } else {
             const res = await fetch('/council/start', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ topic })
+              body: JSON.stringify({ topic: effectiveTopic, attachments })
             });
             data = await res.json();
             if (!data.ok) throw new Error(data.error);
           }
 
-          councilStatus.textContent = `✓ Xong vòng #${councilRound}${data.savedPath ? ' · Đã lưu ' + data.savedPath : ''}`;
+          councilStatus.textContent = `Hoàn tất nghị luận vòng #${councilRound} — chờ bạn duyệt thực thi`;
           playNeuralTone('speckit');
 
           const parts = [];
@@ -1280,7 +1360,7 @@
             `);
           }
 
-          parts.push(`<div class="sec-label" style="margin:4px 0 2px"><span>3. Giao & Nhận nhiệm vụ</span></div>`);
+          parts.push(`<div class="sec-label" style="margin:4px 0 2px"><span>3. Phân công nhiệm vụ (chờ duyệt)</span></div>`);
           for (const a of (data.assignments || [])) {
             const col = COLORS[a.source] || COLORS.speckit;
             parts.push(`
@@ -1291,22 +1371,81 @@
             `);
           }
 
-          parts.push(`<button id="councilNextRoundBtn" class="accent" style="width:100%;margin-top:4px">↻ Chạy vòng cải tiến tiếp theo (#${councilRound + 1})</button>`);
+          parts.push(`
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px">
+              <button id="councilApproveBtn" class="accent" style="font-weight:600">Duyệt & Thực thi</button>
+              <button id="councilNextRoundBtn">Vòng cải tiến #${councilRound + 1}</button>
+            </div>
+            <div id="councilExecResults" style="display:flex;flex-direction:column;gap:6px;margin-top:4px"></div>
+          `);
           councilOutput.innerHTML = parts.join('');
 
-          // Safely populate text content to avoid HTML injection
           const propMsgs = councilOutput.querySelectorAll('.card-item .card-msg');
           const allTexts = [...(data.proposals || []).map(x => x.text), ...(data.critiques || []).map(x => x.text)];
           propMsgs.forEach((el, idx) => { if (allTexts[idx] !== undefined) el.textContent = allTexts[idx]; });
 
+          document.getElementById('councilApproveBtn')?.addEventListener('click', async e => {
+            const btn = e.target;
+            const execBox = document.getElementById('councilExecResults');
+            btn.disabled = true;
+            btn.textContent = 'Đang thực thi...';
+            councilStatus.textContent = 'Đã duyệt — Agent Harness đang phát lệnh thực thi tới 4 AI...';
+            playNeuralTone('local');
+            traceFullRepoFlow();
+
+            try {
+              let exData;
+              if (IS_CLOUD) {
+                exData = {
+                  ok: true,
+                  reportPath: 'specs/council/latest-execution.md',
+                  results: (data.assignments || []).map(a => ({
+                    owner: a.owner,
+                    source: a.source,
+                    engine: 'cloud-exec',
+                    output: 'Đã tiếp nhận và hoàn tất kế hoạch thực thi cho nhiệm vụ: ' + a.task
+                  }))
+                };
+                handleNeuralEvent({ source: 'claude', eventType: 'code', fromNode: 'hr_bus', toNode: 'cl_code', tag: 'CLAUDE:EXEC', summary: 'Hoàn tất triển khai lõi', binary: '0100001101001111', channel: 'council-exec' });
+                handleNeuralEvent({ source: 'chatgpt', eventType: 'stop', fromNode: 'hr_bus', toNode: 'gp_eval', tag: 'CHATGPT:TEST', summary: 'Kiểm thử & rà soát hoàn tất', binary: '0100011101010100', channel: 'council-exec' });
+                handleNeuralEvent({ source: 'antigravity', eventType: 'stop', fromNode: 'ag_think', toNode: 'hr_eval', tag: 'ANTIGRAVITY:SYNC', summary: 'Đồng bộ Spec-Kit & Repo 3D', binary: '0100000101000111', channel: 'council-exec' });
+                handleNeuralEvent({ source: 'local', eventType: 'response', fromNode: 'lc_ollama', toNode: 'lc_infer', tag: 'LOCAL:DONE', summary: 'Hoàn tất báo cáo thực thi', binary: '0100110001000011', channel: 'council-exec' });
+              } else {
+                const exRes = await fetch('/council/execute', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ topic: effectiveTopic, assignments: data.assignments, attachments })
+                });
+                exData = await exRes.json();
+                if (!exData.ok) throw new Error(exData.error);
+              }
+
+              councilStatus.textContent = `Đã thực thi xong 4/4 nhiệm vụ${exData.reportPath ? ' · ' + exData.reportPath : ''}`;
+              btn.textContent = 'Đã duyệt & Hoàn tất';
+              execBox.innerHTML = `<div class="sec-label" style="margin:2px 0"><span>4. Kết quả thực thi</span></div>` +
+                (exData.results || []).map(r => `
+                  <div class="card-item" style="border-color:rgba(74,222,128,0.35)">
+                    <div class="card-head mono"><span style="font-weight:600;color:var(--local)">${r.owner}</span><span class="status-pill run">${r.engine}</span></div>
+                    <div class="card-msg exec-text" style="color:var(--fg);white-space:pre-wrap"></div>
+                  </div>
+                `).join('');
+              execBox.querySelectorAll('.exec-text').forEach((el, i) => { el.textContent = exData.results[i]?.output || ''; });
+              playNeuralTone('speckit');
+            } catch (err) {
+              councilStatus.textContent = `ERR · ${err.message}`;
+              btn.disabled = false;
+              btn.textContent = 'Duyệt & Thực thi';
+            }
+          });
+
           document.getElementById('councilNextRoundBtn')?.addEventListener('click', () => {
-            startCouncil(`Cải tiến vòng #${councilRound + 1} tối ưu quy trình cho: ${topic}`);
+            startCouncil(`Cải tiến vòng #${councilRound + 1} tối ưu quy trình cho: ${effectiveTopic}`);
           });
         } catch (err) {
-          councilStatus.textContent = `✕ Lỗi: ${err.message}`;
+          councilStatus.textContent = `ERR · ${err.message}`;
         } finally {
           councilStartBtn.disabled = false;
-          councilStartBtn.textContent = '▶ Họp';
+          councilStartBtn.textContent = 'Bắt đầu';
         }
       }
 
@@ -1403,7 +1542,7 @@
       });
       document.getElementById('soundBtn').addEventListener('click', e => {
         soundEnabled = !soundEnabled;
-        e.target.textContent = soundEnabled ? '🔊 Âm thanh: Bật' : '🔊 Âm thanh: Tắt';
+        e.target.textContent = soundEnabled ? 'Âm thanh: Bật' : 'Âm thanh: Tắt';
         e.target.classList.toggle('active', soundEnabled);
         if (soundEnabled) playNeuralTone('speckit');
       });

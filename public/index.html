@@ -1124,7 +1124,10 @@
           chatHistory.push({ role: 'assistant', content: data.reply });
           playNeuralTone('speckit');
         } catch (err) {
-          appendChatBubble('assistant', `Lỗi: ${err.message}`, 'ERROR');
+          const hint = err.message === 'Failed to fetch'
+            ? 'Không kết nối được server Node.js (8787). Hãy kiểm tra cửa sổ PowerShell xem `node server/index.mjs` còn đang chạy không!'
+            : `Lỗi: ${err.message}`;
+          appendChatBubble('assistant', hint, 'ERROR');
         } finally {
           chatSendBtn.disabled = false;
           chatSendBtn.textContent = 'Gửi';

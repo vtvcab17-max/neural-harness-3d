@@ -227,8 +227,8 @@ export async function chatWithLocalAI({ message, history = [], preferredModel, l
       const res = await fetch('http://127.0.0.1:11434/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ model: ollamaModel, messages, stream: false }),
-        signal: AbortSignal.timeout(60_000)
+        body: JSON.stringify({ model: ollamaModel, messages, stream: false, keep_alive: '30m' }),
+        signal: AbortSignal.timeout(180_000)
       });
       if (res.ok) {
         const data = await res.json();
@@ -248,7 +248,7 @@ export async function chatWithLocalAI({ message, history = [], preferredModel, l
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ model: lmModel, messages, temperature: 0.4 }),
-        signal: AbortSignal.timeout(60_000)
+        signal: AbortSignal.timeout(180_000)
       });
       if (res.ok) {
         const data = await res.json();

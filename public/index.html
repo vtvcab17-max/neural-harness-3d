@@ -146,9 +146,9 @@
       </div>
       <div class="btn-row">
         <span id="wsBadge" class="badge">CONNECTING...</span>
-        <button data-view="repo" class="view-btn active">Hệ hành tinh Repo</button>
-        <button data-view="brain" class="view-btn">Não AI</button>
-        <button data-view="hybrid" class="view-btn">Kết hợp</button>
+        <button data-view="hybrid" class="view-btn active">Hợp nhất (Não + Repo)</button>
+        <button data-view="repo" class="view-btn">Hành tinh Repo</button>
+        <button data-view="brain" class="view-btn">Chỉ Não AI</button>
         <button id="modeBtn" class="active">Chế độ: Live WS</button>
       </div>
     </header>
@@ -166,6 +166,7 @@
           <div class="bar">
             <button id="orbitToggleBtn" class="active">Quỹ đạo: Quay</button>
             <button id="autoRotateBtn">Tự xoay: Tắt</button>
+            <button id="soundBtn">🔊 Âm thanh: Tắt</button>
             <button id="axesBtn" class="active">Trục XYZ</button>
             <button id="binaryBtn" class="active">Nhị phân</button>
           </div>
@@ -182,11 +183,11 @@
         <!-- Selected Planet / Node Inspector + Local AI Analyze -->
         <div class="panel-sec" style="background:rgba(20,26,36,0.4)">
           <div class="sec-label" style="margin-bottom:4px">
-            <span id="inspTitle" style="color:var(--fg)">Chọn 1 hành tinh / tệp tin</span>
-            <span id="inspGroup" class="badge">COSMOS</span>
+            <span id="inspTitle" style="color:var(--fg)">Chọn 1 hành tinh / nút não</span>
+            <span id="inspGroup" class="badge">UNIFIED</span>
           </div>
           <div id="inspDesc" style="color:var(--muted);line-height:1.4;margin-bottom:6px;font-size:12px">
-            Bấm vào ngôi sao trung tâm, hành tinh thư mục, hoặc vệ tinh tệp tin để xem tọa độ (X, Y, Z) và dùng Local AI phân tích trực tiếp.
+            Não AI nằm ở lõi trung tâm (0,0,0), các vành đai hành tinh Repo quay bao quanh. Bấm vào bất kỳ tệp nào để phân tích bằng Local AI.
           </div>
           <div class="mono" style="display:flex;justify-content:space-between;color:var(--muted);font-size:11px;margin-bottom:6px">
             <span id="inspCoord">XYZ: (0.00, 0.00, 0.00)</span>
@@ -198,14 +199,34 @@
 
         <!-- Tabs -->
         <div class="tabs">
-          <button class="tab-btn active" data-tab="repos">Hành tinh</button>
+          <button class="tab-btn active" data-tab="local">Chat Local</button>
+          <button class="tab-btn" data-tab="repos">Hành tinh</button>
           <button class="tab-btn" data-tab="jobs">Công việc</button>
           <button class="tab-btn" data-tab="feed">Suy nghĩ (<span id="pulseCount">0</span>)</button>
-          <button class="tab-btn" data-tab="local">Local AI</button>
         </div>
 
-        <!-- TAB 1: Planetary Repos -->
-        <div id="tab-repos" class="tab-pane active">
+        <!-- TAB 1: Local AI Chatbot & Models -->
+        <div id="tab-local" class="tab-pane active">
+          <div class="sec-label"><span>Chatbot Local AI (Ollama / LM Studio · 0 API)</span></div>
+          <div id="chatMessages" style="flex:1;min-height:170px;max-height:290px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:2px;user-select:text">
+            <div class="card-item">
+              <div class="card-msg" style="color:var(--fg)">Xin chào! Tôi là <strong>Local AI Chatbot</strong> gắn trực tiếp vào Não 3D & Hệ hành tinh Repo. Bạn có thể hỏi về cấu trúc repo, luồng dữ liệu, hoặc nhờ giải thích bất kỳ tệp nào (không tốn API).</div>
+            </div>
+          </div>
+          <div style="display:flex;gap:5px;margin-top:4px">
+            <input id="chatInput" type="text" placeholder="Hỏi Local AI về repo hoặc hệ thống..." />
+            <button id="chatSendBtn" class="accent" style="white-space:nowrap">Gửi</button>
+          </div>
+
+          <div class="sec-label" style="margin-top:10px"><span>Mô hình Local đang có trên máy</span></div>
+          <div id="localModelsList" style="display:flex;flex-direction:column;gap:5px"></div>
+
+          <div class="sec-label" style="margin-top:8px"><span>Kênh kết nối cục bộ</span></div>
+          <div id="channelsList" style="display:flex;flex-direction:column;gap:5px"></div>
+        </div>
+
+        <!-- TAB 2: Planetary Repos -->
+        <div id="tab-repos" class="tab-pane">
           <div class="sec-label"><span>Thêm Repo cục bộ thành Hệ Hành Tinh mới</span></div>
           <div style="display:flex;gap:5px">
             <input id="repoPathInput" type="text" placeholder="Ví dụ: C:\Users\Admin\my-project" />
@@ -222,7 +243,7 @@
           <div id="repoFilesList" style="display:flex;flex-direction:column;gap:5px"></div>
         </div>
 
-        <!-- TAB 2: Clear Jobs & Spec-Kit Tasks -->
+        <!-- TAB 3: Clear Jobs & Spec-Kit Tasks -->
         <div id="tab-jobs" class="tab-pane">
           <div class="sec-label"><span>Trạng thái công việc từng AI</span><span class="mono">REALTIME</span></div>
           <div id="agentJobsList" style="display:flex;flex-direction:column;gap:6px"></div>
@@ -231,7 +252,7 @@
           <div id="specTasksList" style="display:flex;flex-direction:column;gap:5px"></div>
         </div>
 
-        <!-- TAB 3: Live Thought & Impulse Stream -->
+        <!-- TAB 4: Live Thought & Impulse Stream -->
         <div id="tab-feed" class="tab-pane">
           <div class="sec-label"><span>Bắn xung kiểm tra WebSocket</span></div>
           <div class="grid-3" style="margin-bottom:6px">
@@ -243,15 +264,6 @@
             <button class="test-btn" data-src="harness" data-type="verify">Harness</button>
           </div>
           <div id="feed" style="display:flex;flex-direction:column;gap:7px"></div>
-        </div>
-
-        <!-- TAB 4: Local Models & Channels -->
-        <div id="tab-local" class="tab-pane">
-          <div class="sec-label"><span>Mô hình Local (Ollama / LM Studio)</span></div>
-          <div id="localModelsList" style="display:flex;flex-direction:column;gap:6px"></div>
-
-          <div class="sec-label" style="margin-top:10px"><span>Tình trạng kênh kết nối cục bộ</span></div>
-          <div id="channelsList" style="display:flex;flex-direction:column;gap:6px"></div>
         </div>
       </aside>
     </div>
@@ -299,17 +311,36 @@
       ];
 
       let width = 0, height = 0, dpr = Math.min(window.devicePixelRatio || 1, 2);
-      let rotY = 0.45, rotX = 0.38, targetRotY = rotY, targetRotX = rotX;
-      let zoom = 1.0, targetZoom = 1.0;
+      let rotY = 0.45, rotX = 0.34, targetRotY = rotY, targetRotX = rotX;
+      let zoom = 0.84, targetZoom = 0.84;
       let isDragging = false, lastX = 0, lastY = 0, dragMoved = false;
-      let orbitRunning = true, autoRotate = false, showAxes = true, showBinary = true;
-      let viewMode = 'repo'; // default: Cosmic Planetary Repo System
+      let orbitRunning = true, autoRotate = false, showAxes = true, showBinary = true, soundEnabled = false;
+      let viewMode = 'hybrid'; // default: Unified Neural Brain Core + Orbiting Planetary Repo Rings
       let demoMode = false;
       let totalPulses = 0;
       let selectedNode = null, hoveredNode = null;
       let activeJobs = {};
       let serverState = { specTasks: [], localModels: [], channels: {} };
       let repoGraphs = [];
+
+      let audioCtx = null;
+      function playNeuralTone(source) {
+        if (!soundEnabled) return;
+        try {
+          if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          const freqs = { claude: 392, chatgpt: 440, antigravity: 523.25, local: 329.63, speckit: 587.33, harness: 293.66 };
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freqs[source] || 440;
+          gain.gain.setValueAtTime(0.035, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.24);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.25);
+        } catch {}
+      }
 
       // Minimalist deep-space starfield
       let seed = 42;
@@ -983,7 +1014,8 @@
         } else if (viewMode === 'repo') {
           activeProjected = renderGraphLayer(repoNodes, repoEdges, repoPulses, 1, true);
         } else {
-          const p1 = renderGraphLayer(brainNodes, brainEdges, brainPulses, 0.38, false);
+          // Unified Cosmic Brain Core (inside) + Orbiting Planetary Repo Rings (outside)
+          const p1 = renderGraphLayer(brainNodes, brainEdges, brainPulses, 0.88, false);
           const p2 = renderGraphLayer(repoNodes, repoEdges, repoPulses, 1, true);
           activeProjected = [...p2, ...p1];
         }
@@ -1005,6 +1037,7 @@
         document.getElementById('inspCoord').textContent = `XYZ: (${n.x.toFixed(2)}, ${n.y.toFixed(2)}, ${n.z.toFixed(2)})`;
         document.getElementById('inspBin').textContent = n.binary || '01001101';
         n.energy = 1;
+        playNeuralTone(n.group);
 
         const isRepoItem = Boolean(n.isFile || n.isDir || n.isRoot);
         localAnalyzeBtn.style.display = isRepoItem ? 'block' : 'none';
@@ -1028,6 +1061,7 @@
           const data = await res.json();
           if (!data.ok) throw new Error(data.error);
           analysisBox.textContent = `[${data.engine} · ${data.model}]\n${data.analysis}`;
+          playNeuralTone('local');
         } catch (err) {
           analysisBox.textContent = `Lỗi: ${err.message}`;
         } finally {
@@ -1035,6 +1069,66 @@
           localAnalyzeBtn.textContent = '✦ Phân tích tệp này bằng Local AI (0 API)';
         }
       });
+
+      // --- Local AI Chatbot ---
+      const chatHistory = [];
+      const chatMessages = document.getElementById('chatMessages');
+      const chatInput = document.getElementById('chatInput');
+      const chatSendBtn = document.getElementById('chatSendBtn');
+
+      function appendChatBubble(role, text, meta = '') {
+        const el = document.createElement('div');
+        el.className = 'card-item';
+        if (role === 'user') {
+          el.style.borderColor = 'rgba(96, 165, 250, 0.35)';
+          el.style.background = 'rgba(96, 165, 250, 0.08)';
+        } else {
+          el.style.borderColor = 'rgba(74, 222, 128, 0.30)';
+          el.style.background = 'rgba(74, 222, 128, 0.06)';
+        }
+        el.innerHTML = `
+          <div class="card-head mono" style="font-size:10px;color:var(--muted)">
+            <span>${role === 'user' ? 'BẠN' : 'LOCAL AI'}</span>
+            <span>${meta}</span>
+          </div>
+          <div class="card-msg" style="color:var(--fg);white-space:pre-wrap"></div>
+        `;
+        el.querySelector('.card-msg').textContent = text;
+        chatMessages.appendChild(el);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+
+      async function sendLocalChat() {
+        const msg = chatInput.value.trim();
+        if (!msg) return;
+        chatInput.value = '';
+        appendChatBubble('user', msg);
+        chatHistory.push({ role: 'user', content: msg });
+        chatSendBtn.disabled = true;
+        chatSendBtn.textContent = '...';
+        playNeuralTone('local');
+
+        try {
+          const res = await fetch('/local/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: msg, history: chatHistory })
+          });
+          const data = await res.json();
+          if (!data.ok) throw new Error(data.error);
+          appendChatBubble('assistant', data.reply, `${data.engine} · ${data.model}`);
+          chatHistory.push({ role: 'assistant', content: data.reply });
+          playNeuralTone('speckit');
+        } catch (err) {
+          appendChatBubble('assistant', `Lỗi: ${err.message}`, 'ERROR');
+        } finally {
+          chatSendBtn.disabled = false;
+          chatSendBtn.textContent = 'Gửi';
+        }
+      }
+
+      chatSendBtn.addEventListener('click', sendLocalChat);
+      chatInput.addEventListener('keydown', e => { if (e.key === 'Enter') sendLocalChat(); });
 
       canvas.addEventListener('pointerdown', e => { isDragging = true; dragMoved = false; lastX = e.clientX; lastY = e.clientY; });
       canvas.addEventListener('pointermove', e => {
@@ -1061,7 +1155,7 @@
           }
         }
       });
-      canvas.addEventListener('wheel', e => { e.preventDefault(); targetZoom = Math.max(0.45, Math.min(2.2, targetZoom - e.deltaY * 0.001)); }, { passive: false });
+      canvas.addEventListener('wheel', e => { e.preventDefault(); targetZoom = Math.max(0.42, Math.min(2.2, targetZoom - e.deltaY * 0.001)); }, { passive: false });
 
       document.querySelectorAll('.view-btn').forEach(btn => btn.addEventListener('click', () => setViewMode(btn.dataset.view)));
       document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => {
@@ -1087,21 +1181,21 @@
           if (!data.ok) throw new Error(data.error);
           status.textContent = `Đã thêm! Tổng ${data.repos.length} hệ hành tinh Repo.`;
           input.value = '';
-          setViewMode('repo');
         } catch (err) {
           status.textContent = `Lỗi: ${err.message}`;
         }
       });
 
       document.getElementById('traceFlowBtn').addEventListener('click', () => {
-        if (viewMode === 'brain') setViewMode('repo');
+        if (viewMode === 'brain') setViewMode('hybrid');
         traceFullRepoFlow();
+        playNeuralTone('antigravity');
       });
 
       document.querySelectorAll('.cam-btn').forEach(btn => btn.addEventListener('click', () => {
         autoRotate = false; document.getElementById('autoRotateBtn').textContent = 'Tự xoay: Tắt';
         const m = btn.dataset.cam;
-        if (m === 'iso') { targetRotY = 0.45; targetRotX = 0.38; }
+        if (m === 'iso') { targetRotY = 0.45; targetRotX = 0.34; }
         if (m === 'xy')  { targetRotY = 0; targetRotX = 0; }
         if (m === 'xz')  { targetRotY = 0; targetRotX = 1.35; }
         if (m === 'yz')  { targetRotY = Math.PI / 2; targetRotX = 0; }
@@ -1116,12 +1210,19 @@
           channel: 'ui-test'
         };
         if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload));
+        playNeuralTone(btn.dataset.src);
       }));
 
       document.getElementById('orbitToggleBtn').addEventListener('click', e => {
         orbitRunning = !orbitRunning;
         e.target.textContent = orbitRunning ? 'Quỹ đạo: Quay' : 'Quỹ đạo: Dừng';
         e.target.classList.toggle('active', orbitRunning);
+      });
+      document.getElementById('soundBtn').addEventListener('click', e => {
+        soundEnabled = !soundEnabled;
+        e.target.textContent = soundEnabled ? '🔊 Âm thanh: Bật' : '🔊 Âm thanh: Tắt';
+        e.target.classList.toggle('active', soundEnabled);
+        if (soundEnabled) playNeuralTone('speckit');
       });
       document.getElementById('modeBtn').addEventListener('click', e => {
         demoMode = !demoMode;

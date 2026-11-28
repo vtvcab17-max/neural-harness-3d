@@ -72,7 +72,7 @@ function parseWsFrames(buffer) {
   return { frames, remaining: buffer.subarray(offset) };
 }
 
-export function createHarnessServer({ publicDir, historyLimit = 40, getState, getRepos, onAddRepo, onLocalAnalyze } = {}) {
+export function createHarnessServer({ publicDir, historyLimit = 40, getState, getRepos, onAddRepo, onLocalAnalyze, onLocalChat } = {}) {
   const clients = new Set();
   const history = [];
   const activeJobs = new Map(); // source -> latest event
@@ -198,6 +198,27 @@ export function createHarnessServer({ publicDir, historyLimit = 40, getState, ge
           const parsed = body ? JSON.parse(body) : {};
           if (!onLocalAnalyze) throw new Error('Local AI chưa được cấu hình');
           const result = await onLocalAnalyze(parsed);
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: true, ...result }));
+        } catch (err) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: err.message }));
+        }
+      });
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/local/chat') {
+      let body = '';
+      req.on('data', chunk => {
+        body += chunk;
+        if (body.length > 128_000) req.destroy();
+      });
+      req.on('end', async () => {
+        try {
+          const parsed = body ? JSON.parse(body) : {};
+          if (!onLocalChat) throw new Error('Local Chatbot chưa được cấu hình');
+          const result = await onLocalChat(parsed);
           res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
           res.end(JSON.stringify({ ok: true, ...result }));
         } catch (err) {

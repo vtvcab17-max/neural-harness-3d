@@ -20,21 +20,21 @@ const CODE_EXTS = new Set([
 function classifyOrbit(relPath) {
   const p = relPath.toLowerCase();
   if (p.includes('server') || p.includes('src') || p.includes('core') || p.includes('lib')) {
-    return { layer: 'core', ring: 1, orbitRadius: 0.42, tiltX: 0.14, tiltZ: 0.08, speed: 0.0038 };
+    return { layer: 'core', ring: 1, orbitRadius: 0.92, tiltX: 0.16, tiltZ: 0.08, speed: 0.0032 };
   }
   if (p.includes('bin') || p.includes('cli') || p.includes('hook') || p.includes('index')) {
-    return { layer: 'entry', ring: 1, orbitRadius: 0.42, tiltX: 0.14, tiltZ: 0.08, speed: 0.0038 };
+    return { layer: 'entry', ring: 1, orbitRadius: 0.92, tiltX: 0.16, tiltZ: 0.08, speed: 0.0032 };
   }
   if (p.includes('public') || p.includes('ui') || p.includes('bridge') || p.endsWith('.html')) {
-    return { layer: 'ui', ring: 2, orbitRadius: 0.72, tiltX: -0.18, tiltZ: 0.12, speed: 0.0024 };
+    return { layer: 'ui', ring: 2, orbitRadius: 1.22, tiltX: -0.20, tiltZ: 0.12, speed: 0.0021 };
   }
   if (p.includes('spec') || p.includes('readme') || p.includes('doc')) {
-    return { layer: 'spec', ring: 2, orbitRadius: 0.72, tiltX: -0.18, tiltZ: 0.12, speed: 0.0024 };
+    return { layer: 'spec', ring: 2, orbitRadius: 1.22, tiltX: -0.20, tiltZ: 0.12, speed: 0.0021 };
   }
   if (p.includes('test')) {
-    return { layer: 'test', ring: 3, orbitRadius: 1.02, tiltX: 0.24, tiltZ: -0.14, speed: 0.0015 };
+    return { layer: 'test', ring: 3, orbitRadius: 1.50, tiltX: 0.25, tiltZ: -0.14, speed: 0.0014 };
   }
-  return { layer: 'config', ring: 3, orbitRadius: 1.02, tiltX: 0.24, tiltZ: -0.14, speed: 0.0015 };
+  return { layer: 'config', ring: 3, orbitRadius: 1.50, tiltX: 0.25, tiltZ: -0.14, speed: 0.0014 };
 }
 
 function orbitPoint(centerX, centerY, centerZ, r, angle, tiltX, tiltZ) {
@@ -112,9 +112,9 @@ export function scanRepository(repoRoot, repoIndex = 0, totalRepos = 1, maxFiles
   const edges = [];
 
   const rings = [
-    { ring: 1, name: 'Vành đai Lõi (Core / Entry)', radius: 0.42 * scaleFactor, tiltX: 0.14, tiltZ: 0.08, color: '#60a5fa' },
-    { ring: 2, name: 'Vành đai Giao diện & Spec',    radius: 0.72 * scaleFactor, tiltX: -0.18, tiltZ: 0.12, color: '#5eead4' },
-    { ring: 3, name: 'Vành đai Kiểm thử & Cấu hình', radius: 1.02 * scaleFactor, tiltX: 0.24, tiltZ: -0.14, color: '#4ade80' }
+    { ring: 1, name: 'Vành đai Lõi (Core / Entry)', radius: 0.92 * scaleFactor, tiltX: 0.16, tiltZ: 0.08, color: '#60a5fa' },
+    { ring: 2, name: 'Vành đai Giao diện & Spec',    radius: 1.22 * scaleFactor, tiltX: -0.20, tiltZ: 0.12, color: '#5eead4' },
+    { ring: 3, name: 'Vành đai Kiểm thử & Cấu hình', radius: 1.50 * scaleFactor, tiltX: 0.25, tiltZ: -0.14, color: '#4ade80' }
   ];
 
   // Central Star (Repo Root)

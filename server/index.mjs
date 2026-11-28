@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { createHarnessServer } from './ws-server.mjs';
 import { startWatchers } from './watchers.mjs';
 import { createRepoManager } from './repo-scanner.mjs';
-import { analyzeFileWithLocalAI } from './local-ai.mjs';
+import { analyzeFileWithLocalAI, chatWithLocalAI } from './local-ai.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, '..');
@@ -59,6 +59,42 @@ const { server, broadcastEvent, broadcastState, broadcastRepos } = createHarness
     });
 
     return { ...result, relPath: node.relPath };
+  },
+  onLocalChat: async ({ message, history, model }) => {
+    const graphs = repoManager ? repoManager.getGraphs() : [];
+    const contextSummary = graphs.map(g =>
+      `- Repo ${g.name} (${g.fileCount} tệp, ${g.importCount} import): ${g.nodes.filter(n => n.isFile).slice(0, 15).map(n => n.relPath).join(', ')}`
+    ).join('\n');
+
+    broadcastEvent({
+      source: 'local',
+      eventType: 'think',
+      tag: 'LOCAL:CHAT',
+      model: model || '',
+      summary: `Chatbot Local nhận câu hỏi: ${String(message || '').slice(0, 100)}`,
+      channel: 'local-chat'
+    });
+
+    const localModels = watchersHandle?.getState()?.localModels || [];
+    const result = await chatWithLocalAI({
+      message,
+      history,
+      preferredModel: model,
+      localModels,
+      contextSummary
+    });
+
+    broadcastEvent({
+      source: 'local',
+      eventType: 'response',
+      status: 'DONE',
+      tag: `LOCAL:${result.engine.toUpperCase()}`,
+      model: result.model,
+      summary: `Chatbot (${result.model}) đã trả lời`,
+      channel: 'local-chat'
+    });
+
+    return result;
   }
 });
 

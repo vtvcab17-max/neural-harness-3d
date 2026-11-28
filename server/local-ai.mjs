@@ -99,3 +99,71 @@ export async function analyzeFileWithLocalAI({ absFilePath, relPath, preferredMo
     ].join('\n')
   };
 }
+
+/**
+ * Interactive Local AI Chatbot (Ollama / LM Studio — 0 API keys) aware of the 3D Brain & Repo structure.
+ */
+export async function chatWithLocalAI({ message, history = [], preferredModel, localModels = [], contextSummary = '' }) {
+  const userMsg = String(message || '').trim();
+  if (!userMsg) throw new Error('Tin nhắn trống');
+
+  const systemPrompt = [
+    'Bạn là trợ lý Local AI tích hợp bên trong hệ thống Neural Harness 3D (Bộ não AI kết hợp Hệ hành tinh Repo).',
+    'Hãy trả lời ngắn gọn, súc tích, rõ ràng bằng tiếng Việt.',
+    contextSummary ? `Ngữ cảnh hiện tại của hệ thống:\n${contextSummary}` : ''
+  ].filter(Boolean).join('\n\n');
+
+  const messages = [
+    { role: 'system', content: systemPrompt },
+    ...history.slice(-8).map(m => ({ role: m.role === 'assistant' ? 'assistant' : 'user', content: String(m.content || '') })),
+    { role: 'user', content: userMsg }
+  ];
+
+  // 1. Try Ollama (/api/chat)
+  const ollamaModel = preferredModel
+    || localModels.find(m => m.engine === 'Ollama' && m.status === 'RUNNING')?.name
+    || localModels.find(m => m.engine === 'Ollama')?.name;
+
+  if (ollamaModel) {
+    try {
+      const res = await fetch('http://127.0.0.1:11434/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: ollamaModel, messages, stream: false }),
+        signal: AbortSignal.timeout(60_000)
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const reply = data?.message?.content;
+        if (reply) return { engine: 'Ollama', model: ollamaModel, reply: reply.trim() };
+      }
+    } catch {}
+  }
+
+  // 2. Try LM Studio (/v1/chat/completions)
+  const lmModel = preferredModel
+    || localModels.find(m => m.engine === 'LM Studio')?.name;
+
+  if (lmModel) {
+    try {
+      const res = await fetch('http://127.0.0.1:1234/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ model: lmModel, messages, temperature: 0.4 }),
+        signal: AbortSignal.timeout(60_000)
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const reply = data?.choices?.[0]?.message?.content;
+        if (reply) return { engine: 'LM Studio', model: lmModel, reply: reply.trim() };
+      }
+    } catch {}
+  }
+
+  // 3. Offline fallback so chat stays informative even before Ollama/LM Studio is opened
+  return {
+    engine: 'offline-assistant',
+    model: 'local-fallback',
+    reply: `Hiện chưa phát hiện Ollama (cổng 11434) hoặc LM Studio (cổng 1234) đang bật trên máy.\n\nBạn vừa hỏi: "${userMsg}"\n\nNgữ cảnh hệ thống hiện tại:\n${contextSummary || 'Chưa có dữ liệu repo.'}\n\n→ Mở Ollama (vd: \`ollama run qwen2.5-coder:7b\`) hoặc bật Local Server trong LM Studio để chat trực tiếp với mô hình local ngay tại khung này!`
+  };
+}

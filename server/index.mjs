@@ -4,6 +4,7 @@ import { createHarnessServer } from './ws-server.mjs';
 import { startWatchers } from './watchers.mjs';
 import { createRepoManager } from './repo-scanner.mjs';
 import { analyzeFileWithLocalAI, chatWithLocalAI, ensureOllamaReady } from './local-ai.mjs';
+import { runRoundtableCouncil } from './council.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, '..');
@@ -41,6 +42,20 @@ const { server, broadcastEvent, broadcastState, broadcastRepos } = createHarness
   getRepos: () => (repoManager ? repoManager.getGraphs() : []),
   onAddRepo: repoPath => repoManager.addRepo(repoPath),
   onLocalBoot: bootLocalEngine,
+  onCouncilStart: async ({ topic }) => {
+    const graphs = repoManager ? repoManager.getGraphs() : [];
+    const contextSummary = graphs.map(g =>
+      `- Repo ${g.name} (${g.fileCount} tệp, ${g.importCount} import): ${g.nodes.filter(n => n.isFile).slice(0, 12).map(n => n.relPath).join(', ')}`
+    ).join('\n');
+    const localModels = watchersHandle?.getState()?.localModels || [];
+    return runRoundtableCouncil({
+      topic,
+      projectRoot,
+      localModels,
+      contextSummary,
+      onStep: ev => broadcastEvent(ev)
+    });
+  },
   onLocalAnalyze: async ({ nodeId, model }) => {
     const node = repoManager?.findNodeById(nodeId);
     if (!node) throw new Error('Không tìm thấy tệp/hành tinh cần phân tích');

@@ -72,7 +72,7 @@ function parseWsFrames(buffer) {
   return { frames, remaining: buffer.subarray(offset) };
 }
 
-export function createHarnessServer({ publicDir, historyLimit = 40, getState, getRepos, onAddRepo, onLocalAnalyze, onLocalChat, onLocalBoot } = {}) {
+export function createHarnessServer({ publicDir, historyLimit = 40, getState, getRepos, onAddRepo, onLocalAnalyze, onLocalChat, onLocalBoot, onCouncilStart } = {}) {
   const clients = new Set();
   const history = [];
   const activeJobs = new Map(); // source -> latest event
@@ -241,6 +241,27 @@ export function createHarnessServer({ publicDir, historyLimit = 40, getState, ge
           res.end(JSON.stringify({ ok: false, error: err.message }));
         }
       })();
+      return;
+    }
+
+    if (req.method === 'POST' && url.pathname === '/council/start') {
+      let body = '';
+      req.on('data', chunk => {
+        body += chunk;
+        if (body.length > 64_000) req.destroy();
+      });
+      req.on('end', async () => {
+        try {
+          const parsed = body ? JSON.parse(body) : {};
+          if (!onCouncilStart) throw new Error('Hội nghị Bàn tròn chưa được cấu hình');
+          const result = await onCouncilStart(parsed);
+          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: true, ...result }));
+        } catch (err) {
+          res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: false, error: err.message }));
+        }
+      });
       return;
     }
 

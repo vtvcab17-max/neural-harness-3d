@@ -198,15 +198,29 @@
         </div>
 
         <!-- Tabs -->
-        <div class="tabs">
-          <button class="tab-btn active" data-tab="local">Chat Local</button>
+        <div class="tabs" style="grid-template-columns:repeat(5,1fr)">
+          <button class="tab-btn active" data-tab="council">Bàn tròn</button>
+          <button class="tab-btn" data-tab="local">Chat Local</button>
           <button class="tab-btn" data-tab="repos">Hành tinh</button>
           <button class="tab-btn" data-tab="jobs">Công việc</button>
-          <button class="tab-btn" data-tab="feed">Suy nghĩ (<span id="pulseCount">0</span>)</button>
+          <button class="tab-btn" data-tab="feed">Xung (<span id="pulseCount">0</span>)</button>
+        </div>
+
+        <!-- TAB 0: Multi-AI Roundtable Council -->
+        <div id="tab-council" class="tab-pane active">
+          <div class="sec-label"><span>Hội nghị Bàn tròn 4 AI (Tự cải tiến)</span><span class="mono">5 VÒNG</span></div>
+          <div style="display:flex;gap:5px">
+            <input id="councilTopicInput" type="text" placeholder="Nhập mục tiêu / bài toán để 4 AI cùng nghị luận..." />
+            <button id="councilStartBtn" class="accent" style="white-space:nowrap">▶ Họp</button>
+          </div>
+          <div id="councilStatus" class="mono" style="font-size:11px;color:var(--muted)">
+            Vòng 1: Nghiên cứu → Vòng 2: Phản biện → Vòng 3: Chốt Spec → Vòng 4: Giao việc → Vòng 5: Cải tiến
+          </div>
+          <div id="councilOutput" style="display:flex;flex-direction:column;gap:7px;user-select:text"></div>
         </div>
 
         <!-- TAB 1: Local AI Chatbot & Models -->
-        <div id="tab-local" class="tab-pane active">
+        <div id="tab-local" class="tab-pane">
           <div class="sec-label">
             <span>Chatbot Local AI (0 API)</span>
             <button id="bootOllamaBtn" class="accent" style="padding:2px 7px;font-size:11px">⚡ Bật Ollama & Qwen</button>
@@ -1155,6 +1169,94 @@
           bootOllamaBtn.textContent = '⚡ Bật Ollama & Qwen';
         }
       });
+
+      // --- Multi-AI Roundtable Council ---
+      const councilTopicInput = document.getElementById('councilTopicInput');
+      const councilStartBtn = document.getElementById('councilStartBtn');
+      const councilStatus = document.getElementById('councilStatus');
+      const councilOutput = document.getElementById('councilOutput');
+      let councilRound = 0;
+
+      async function startCouncil(topicOverride) {
+        const topic = (topicOverride || councilTopicInput.value).trim();
+        if (!topic) return;
+        councilRound++;
+        councilStartBtn.disabled = true;
+        councilStartBtn.textContent = 'Đang họp...';
+        councilStatus.textContent = `Vòng họp #${councilRound}: 4 AI đang nghiên cứu, phản biện chéo & phân giao nhiệm vụ...`;
+        playNeuralTone('antigravity');
+
+        try {
+          const res = await fetch('/council/start', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ topic })
+          });
+          const data = await res.json();
+          if (!data.ok) throw new Error(data.error);
+
+          councilStatus.textContent = `✓ Xong vòng #${councilRound}${data.savedPath ? ' · Đã lưu ' + data.savedPath : ''}`;
+          playNeuralTone('speckit');
+
+          const parts = [];
+          parts.push(`<div class="sec-label" style="margin:2px 0"><span>1. Nghiên cứu & Đề xuất (4 AI)</span></div>`);
+          for (const p of (data.proposals || [])) {
+            const col = COLORS[p.member] || COLORS.speckit;
+            parts.push(`
+              <div class="card-item">
+                <div class="card-head mono">
+                  <span style="display:flex;align-items:center;gap:6px;font-weight:600">
+                    <span class="swatch" style="background:${col};box-shadow:0 0 6px ${col}"></span>${p.name}
+                  </span>
+                  <span style="font-size:10px;color:var(--muted)">${p.engine}</span>
+                </div>
+                <div class="card-msg" style="color:var(--fg);white-space:pre-wrap"></div>
+              </div>
+            `);
+          }
+
+          parts.push(`<div class="sec-label" style="margin:4px 0 2px"><span>2. Phản biện & Chốt phương án tối ưu</span></div>`);
+          for (const c of (data.critiques || [])) {
+            parts.push(`
+              <div class="card-item" style="border-color:rgba(96,165,250,0.35)">
+                <div class="card-head mono"><span style="font-weight:600;color:var(--antigravity)">${c.name}</span><span style="font-size:10px;color:var(--muted)">${c.engine}</span></div>
+                <div class="card-msg" style="color:var(--fg);white-space:pre-wrap"></div>
+              </div>
+            `);
+          }
+
+          parts.push(`<div class="sec-label" style="margin:4px 0 2px"><span>3. Giao & Nhận nhiệm vụ</span></div>`);
+          for (const a of (data.assignments || [])) {
+            const col = COLORS[a.source] || COLORS.speckit;
+            parts.push(`
+              <div class="task-row">
+                <span class="swatch" style="background:${col};margin-top:4px"></span>
+                <span><strong>${a.owner}:</strong> ${a.task}</span>
+              </div>
+            `);
+          }
+
+          parts.push(`<button id="councilNextRoundBtn" class="accent" style="width:100%;margin-top:4px">↻ Chạy vòng cải tiến tiếp theo (#${councilRound + 1})</button>`);
+          councilOutput.innerHTML = parts.join('');
+
+          // Safely populate text content to avoid HTML injection
+          const propMsgs = councilOutput.querySelectorAll('.card-item .card-msg');
+          const allTexts = [...(data.proposals || []).map(x => x.text), ...(data.critiques || []).map(x => x.text)];
+          propMsgs.forEach((el, idx) => { if (allTexts[idx] !== undefined) el.textContent = allTexts[idx]; });
+
+          document.getElementById('councilNextRoundBtn')?.addEventListener('click', () => {
+            startCouncil(`Cải tiến vòng #${councilRound + 1} tối ưu quy trình cho: ${topic}`);
+          });
+        } catch (err) {
+          councilStatus.textContent = `✕ Lỗi: ${err.message}`;
+        } finally {
+          councilStartBtn.disabled = false;
+          councilStartBtn.textContent = '▶ Họp';
+        }
+      }
+
+      councilStartBtn.addEventListener('click', () => startCouncil());
+      councilTopicInput.addEventListener('keydown', e => { if (e.key === 'Enter') startCouncil(); });
 
       canvas.addEventListener('pointerdown', e => { isDragging = true; dragMoved = false; lastX = e.clientX; lastY = e.clientY; });
       canvas.addEventListener('pointermove', e => {

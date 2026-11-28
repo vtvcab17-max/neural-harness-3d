@@ -2,14 +2,13 @@
 chcp 65001 >nul
 cd /d "%~dp0"
 echo ========================================================
-echo   NEURAL HARNESS 3D - Cosmic AI Brain x Planetary Repo
+echo   NEURAL HARNESS 3D - Local Server Launcher
 echo ========================================================
 echo.
-where git >nul 2>nul && git pull --ff-only
-echo.
-echo Starting server on http://127.0.0.1:8787 ...
-start "" "http://127.0.0.1:8787"
+node -v
+echo Starting Node.js server on http://127.0.0.1:8787 ...
+start /b cmd /c "timeout /t 2 /nobreak >nul && start http://127.0.0.1:8787"
 node server/index.mjs
 echo.
-echo [Server stopped] Press any key to close...
+echo [ERROR / STOPPED] Copy or screenshot the text above!
 pause

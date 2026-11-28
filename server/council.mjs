@@ -19,7 +19,8 @@ function runLocalCli(bin, args, timeoutMs = 45_000) {
     try {
       const child = spawn(bin, args, {
         stdio: ['ignore', 'pipe', 'ignore'],
-        windowsHide: true
+        windowsHide: true,
+        shell: process.platform === 'win32'
       });
       const timer = setTimeout(() => {
         try { child.kill(); } catch {}

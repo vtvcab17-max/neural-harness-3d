@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { createHarnessServer } from './ws-server.mjs';
 import { startWatchers } from './watchers.mjs';
 import { createRepoManager } from './repo-scanner.mjs';
+import { analyzeFileWithLocalAI } from './local-ai.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const projectRoot = path.resolve(__dirname, '..');
@@ -23,7 +24,42 @@ const { server, broadcastEvent, broadcastState, broadcastRepos } = createHarness
   publicDir,
   getState: () => (watchersHandle ? watchersHandle.getState() : null),
   getRepos: () => (repoManager ? repoManager.getGraphs() : []),
-  onAddRepo: repoPath => repoManager.addRepo(repoPath)
+  onAddRepo: repoPath => repoManager.addRepo(repoPath),
+  onLocalAnalyze: async ({ nodeId, model }) => {
+    const node = repoManager?.findNodeById(nodeId);
+    if (!node) throw new Error('Không tìm thấy tệp/hành tinh cần phân tích');
+
+    broadcastEvent({
+      source: 'local',
+      eventType: 'think',
+      tag: 'LOCAL:ANALYZE',
+      model: model || '',
+      summary: `Local AI đang đọc & phân tích ${node.relPath}`,
+      channel: 'local-ai',
+      repoNodeId: node.id
+    });
+
+    const localModels = watchersHandle?.getState()?.localModels || [];
+    const result = await analyzeFileWithLocalAI({
+      absFilePath: node.absPath,
+      relPath: node.relPath,
+      preferredModel: model,
+      localModels
+    });
+
+    broadcastEvent({
+      source: 'local',
+      eventType: 'response',
+      status: 'DONE',
+      tag: `LOCAL:${result.engine.toUpperCase()}`,
+      model: result.model,
+      summary: `Hoàn tất phân tích ${node.relPath} (${result.model})`,
+      channel: 'local-ai',
+      repoNodeId: node.id
+    });
+
+    return { ...result, relPath: node.relPath };
+  }
 });
 
 watchersHandle = startWatchers({

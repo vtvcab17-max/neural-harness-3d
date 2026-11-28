@@ -11,17 +11,43 @@ const CODE_EXTS = new Set([
   '.py', '.go', '.rs', '.java', '.json', '.md', '.html', '.css'
 ]);
 
-function classifyLayer(relPath) {
+/**
+ * Map architectural layers to concentric planetary orbital rings:
+ * Ring 1 (inner, r=0.40): Entry / Core server logic
+ * Ring 2 (mid,   r=0.72): UI / Bridge / Spec-Kit
+ * Ring 3 (outer, r=1.02): Tests / Config / Docs
+ */
+function classifyOrbit(relPath) {
   const p = relPath.toLowerCase();
-  if (p.includes('spec') || p.includes('readme') || p.includes('doc')) return { layer: 'spec', zBase: 0.72 };
-  if (p.includes('public') || p.includes('ui') || p.includes('view') || p.includes('bridge') || p.endsWith('.html')) return { layer: 'ui', zBase: 0.42 };
-  if (p.includes('bin') || p.includes('cli') || p.includes('hook') || p.includes('index')) return { layer: 'entry', zBase: 0.15 };
-  if (p.includes('server') || p.includes('src') || p.includes('core') || p.includes('lib')) return { layer: 'core', zBase: -0.18 };
-  if (p.includes('test')) return { layer: 'test', zBase: -0.62 };
-  return { layer: 'config', zBase: -0.40 };
+  if (p.includes('server') || p.includes('src') || p.includes('core') || p.includes('lib')) {
+    return { layer: 'core', ring: 1, orbitRadius: 0.42, tiltX: 0.14, tiltZ: 0.08, speed: 0.0038 };
+  }
+  if (p.includes('bin') || p.includes('cli') || p.includes('hook') || p.includes('index')) {
+    return { layer: 'entry', ring: 1, orbitRadius: 0.42, tiltX: 0.14, tiltZ: 0.08, speed: 0.0038 };
+  }
+  if (p.includes('public') || p.includes('ui') || p.includes('bridge') || p.endsWith('.html')) {
+    return { layer: 'ui', ring: 2, orbitRadius: 0.72, tiltX: -0.18, tiltZ: 0.12, speed: 0.0024 };
+  }
+  if (p.includes('spec') || p.includes('readme') || p.includes('doc')) {
+    return { layer: 'spec', ring: 2, orbitRadius: 0.72, tiltX: -0.18, tiltZ: 0.12, speed: 0.0024 };
+  }
+  if (p.includes('test')) {
+    return { layer: 'test', ring: 3, orbitRadius: 1.02, tiltX: 0.24, tiltZ: -0.14, speed: 0.0015 };
+  }
+  return { layer: 'config', ring: 3, orbitRadius: 1.02, tiltX: 0.24, tiltZ: -0.14, speed: 0.0015 };
 }
 
-function extractImports(filePath, content) {
+function orbitPoint(centerX, centerY, centerZ, r, angle, tiltX, tiltZ) {
+  const lx = Math.cos(angle) * r;
+  const lz = Math.sin(angle) * r;
+  // Apply subtle 3D orbital inclination
+  const y1 = -lz * Math.sin(tiltX) + lx * Math.sin(tiltZ);
+  const z1 = lz * Math.cos(tiltX);
+  const x1 = lx * Math.cos(tiltZ);
+  return { x: centerX + x1, y: centerY + y1, z: centerZ + z1 };
+}
+
+function extractImports(content) {
   const imports = [];
   const patterns = [
     /(?:import|export)\s+[^'"]*?from\s+['"]([^'"]+)['"]/g,
@@ -38,7 +64,7 @@ function extractImports(filePath, content) {
 }
 
 /**
- * Scan a local repository into 3D spatial nodes (X, Y, Z) and real dependency/hierarchy edges.
+ * Scan a local repository into a 3D Cosmic Planetary System (central star + concentric rings + planets/moons).
  */
 export function scanRepository(repoRoot, repoIndex = 0, totalRepos = 1, maxFiles = 70) {
   const absRoot = path.resolve(repoRoot);
@@ -74,116 +100,144 @@ export function scanRepository(repoRoot, repoIndex = 0, totalRepos = 1, maxFiles
 
   walk(absRoot, 0);
 
-  // Place each repo in its own sector along X so multiple repos sit side-by-side cleanly
-  const sectorSpacing = totalRepos > 1 ? 1.55 : 0;
-  const centerX = (repoIndex - (totalRepos - 1) / 2) * sectorSpacing;
-  const spreadX = totalRepos > 1 ? 0.58 : 1.05;
+  // Separate solar systems neatly along X if multiple repos are loaded
+  const scaleFactor = totalRepos > 1 ? 0.62 : 1.0;
+  const spacing = totalRepos > 1 ? 1.65 : 0;
+  const cx = (repoIndex - (totalRepos - 1) / 2) * spacing;
+  const cy = 0.0;
+  const cz = 0.0;
 
   const repoId = `repo_${repoIndex}`;
   const nodes = [];
   const edges = [];
 
-  // Root hub node for this repo
+  const rings = [
+    { ring: 1, name: 'Vành đai Lõi (Core / Entry)', radius: 0.42 * scaleFactor, tiltX: 0.14, tiltZ: 0.08, color: '#60a5fa' },
+    { ring: 2, name: 'Vành đai Giao diện & Spec',    radius: 0.72 * scaleFactor, tiltX: -0.18, tiltZ: 0.12, color: '#5eead4' },
+    { ring: 3, name: 'Vành đai Kiểm thử & Cấu hình', radius: 1.02 * scaleFactor, tiltX: 0.24, tiltZ: -0.14, color: '#4ade80' }
+  ];
+
+  // Central Star (Repo Root)
   nodes.push({
     id: `${repoId}:root`,
     repoId,
     repoName,
     relPath: '.',
-    label: `Repo: ${repoName}`,
+    absPath: absRoot,
+    label: repoName,
     layer: 'root',
     isRoot: true,
-    x: centerX,
-    y: 0.78,
-    z: 0.0,
+    bodyType: 'star',
+    center: { x: cx, y: cy, z: cz },
+    orbitRadius: 0,
+    orbitAngle: 0,
+    orbitSpeed: 0,
+    tiltX: 0,
+    tiltZ: 0,
+    x: cx, y: cy, z: cz,
     size: 0
   });
 
-  // Group files by top-level directory for clean X layout
-  const dirGroups = new Map();
+  // Group files by ring & top-level directory
+  const ringBuckets = { 1: [], 2: [], 3: [] };
+  const dirSet = new Map();
+
   for (const f of files) {
+    const info = classifyOrbit(f.rel);
     const topDir = f.rel.includes('/') ? f.rel.split('/')[0] : '(root)';
-    if (!dirGroups.has(topDir)) dirGroups.set(topDir, []);
-    dirGroups.get(topDir).push(f);
+    if (topDir !== '(root)' && !dirSet.has(topDir)) {
+      dirSet.set(topDir, { dirKey: topDir, ...classifyOrbit(topDir) });
+    }
+    ringBuckets[info.ring].push({ file: f, info, topDir });
   }
 
-  const groupKeys = [...dirGroups.keys()];
   const relToId = new Map();
+  const dirNodes = new Map();
 
-  groupKeys.forEach((dirKey, gIdx) => {
-    const gRatio = groupKeys.length > 1 ? (gIdx / (groupKeys.length - 1)) * 2 - 1 : 0;
-    const groupX = centerX + gRatio * spreadX;
-    const dirId = `${repoId}:dir:${dirKey}`;
+  // Place folder Planets on their respective rings
+  const dirList = [...dirSet.values()];
+  dirList.forEach((d, idx) => {
+    const angle = (idx / Math.max(1, dirList.length)) * Math.PI * 2;
+    const r = d.orbitRadius * scaleFactor;
+    const pos = orbitPoint(cx, cy, cz, r, angle, d.tiltX, d.tiltZ);
+    const dirId = `${repoId}:dir:${d.dirKey}`;
+    dirNodes.set(d.dirKey, { id: dirId, angle, r, ...d });
 
-    if (dirKey !== '(root)') {
-      nodes.push({
-        id: dirId,
-        repoId,
-        repoName,
-        relPath: dirKey,
-        label: `${dirKey}/`,
-        layer: classifyLayer(dirKey).layer,
-        isDir: true,
-        x: groupX,
-        y: 0.42,
-        z: classifyLayer(dirKey).zBase * 0.65,
-        size: 0
-      });
-      edges.push({ from: `${repoId}:root`, to: dirId, kind: 'hierarchy' });
-    }
+    nodes.push({
+      id: dirId,
+      repoId,
+      repoName,
+      relPath: d.dirKey,
+      absPath: path.join(absRoot, d.dirKey),
+      label: `${d.dirKey}/`,
+      layer: d.layer,
+      isDir: true,
+      bodyType: 'planet',
+      center: { x: cx, y: cy, z: cz },
+      orbitRadius: r,
+      orbitAngle: angle,
+      orbitSpeed: d.speed,
+      tiltX: d.tiltX,
+      tiltZ: d.tiltZ,
+      x: pos.x, y: pos.y, z: pos.z,
+      size: 0
+    });
+    edges.push({ from: `${repoId}:root`, to: dirId, kind: 'gravity' });
+  });
 
-    const list = dirGroups.get(dirKey);
-    list.forEach((f, fIdx) => {
-      const id = `${repoId}:file:${f.rel}`;
-      relToId.set(f.rel, id);
-      const { layer, zBase } = classifyLayer(f.rel);
-      const angle = (fIdx / Math.max(1, list.length)) * Math.PI * 2;
-      const jitterX = Math.cos(angle) * (0.14 + (fIdx % 3) * 0.06);
-      const y = Math.max(-0.72, 0.14 - f.depth * 0.22 - (fIdx % 4) * 0.08);
-      const z = Math.max(-0.95, Math.min(0.95, zBase + Math.sin(angle) * 0.14));
+  // Place File Satellites / Moons distributed cleanly along the orbital rings
+  for (const ringNum of [1, 2, 3]) {
+    const items = ringBuckets[ringNum];
+    items.forEach((entry, i) => {
+      const { file, info, topDir } = entry;
+      const id = `${repoId}:file:${file.rel}`;
+      relToId.set(file.rel, id);
+
+      const angle = (i / Math.max(1, items.length)) * Math.PI * 2 + ringNum * 0.45;
+      const rOffset = ((i % 3) - 1) * 0.055 * scaleFactor;
+      const r = (info.orbitRadius * scaleFactor) + rOffset;
+      const pos = orbitPoint(cx, cy, cz, r, angle, info.tiltX, info.tiltZ);
 
       nodes.push({
         id,
         repoId,
         repoName,
-        relPath: f.rel,
-        label: f.name,
-        layer,
+        relPath: file.rel,
+        absPath: file.full,
+        label: file.name,
+        layer: info.layer,
         isFile: true,
-        ext: f.ext,
-        size: f.size,
-        x: groupX + jitterX,
-        y,
-        z
+        bodyType: 'moon',
+        ext: file.ext,
+        size: file.size,
+        center: { x: cx, y: cy, z: cz },
+        orbitRadius: r,
+        orbitAngle: angle,
+        orbitSpeed: info.speed * (0.85 + (i % 3) * 0.12),
+        tiltX: info.tiltX,
+        tiltZ: info.tiltZ,
+        x: pos.x, y: pos.y, z: pos.z
       });
 
-      edges.push({
-        from: dirKey !== '(root)' ? dirId : `${repoId}:root`,
-        to: id,
-        kind: 'hierarchy'
-      });
+      const parentId = dirNodes.has(topDir) ? dirNodes.get(topDir).id : `${repoId}:root`;
+      edges.push({ from: parentId, to: id, kind: 'hierarchy' });
     });
-  });
+  }
 
-  // Extract real import/dependency edges between files
+  // Real import dependency arcs between planets/moons
   for (const f of files) {
     if (!['.js', '.mjs', '.cjs', '.ts', '.tsx', '.jsx', '.py'].includes(f.ext)) continue;
     let content = '';
     try { content = fs.readFileSync(f.full, 'utf8'); } catch { continue; }
-    const imports = extractImports(f.full, content);
+    const imports = extractImports(content);
     const fromId = relToId.get(f.rel);
 
     for (const imp of imports) {
       const resolvedBase = path.normalize(path.join(path.dirname(f.rel), imp)).replace(/\\/g, '/');
       const candidates = [
-        resolvedBase,
-        `${resolvedBase}.mjs`,
-        `${resolvedBase}.js`,
-        `${resolvedBase}.ts`,
-        `${resolvedBase}.tsx`,
-        `${resolvedBase}.py`,
-        `${resolvedBase}/index.mjs`,
-        `${resolvedBase}/index.js`,
-        `${resolvedBase}/index.ts`
+        resolvedBase, `${resolvedBase}.mjs`, `${resolvedBase}.js`,
+        `${resolvedBase}.ts`, `${resolvedBase}.tsx`, `${resolvedBase}.py`,
+        `${resolvedBase}/index.mjs`, `${resolvedBase}/index.js`, `${resolvedBase}/index.ts`
       ];
       const match = candidates.find(c => relToId.has(c));
       if (match && relToId.get(match) !== fromId) {
@@ -196,6 +250,8 @@ export function scanRepository(repoRoot, repoIndex = 0, totalRepos = 1, maxFiles
     id: repoId,
     name: repoName,
     rootPath: absRoot,
+    center: { x: cx, y: cy, z: cz },
+    rings,
     fileCount: files.length,
     importCount: edges.filter(e => e.kind === 'import').length,
     nodes,
@@ -203,9 +259,6 @@ export function scanRepository(repoRoot, repoIndex = 0, totalRepos = 1, maxFiles
   };
 }
 
-/**
- * Manage multiple scanned local repos + watch their files for real-time activity pulses.
- */
 export function createRepoManager({ initialPaths = [], onFileActivity, onGraphChange }) {
   const repoPaths = [];
   const watchers = new Map();
@@ -214,9 +267,7 @@ export function createRepoManager({ initialPaths = [], onFileActivity, onGraphCh
   function rebuildAll() {
     graphs = [];
     repoPaths.forEach((p, idx) => {
-      try {
-        graphs.push(scanRepository(p, idx, repoPaths.length));
-      } catch {}
+      try { graphs.push(scanRepository(p, idx, repoPaths.length)); } catch {}
     });
     if (onGraphChange) onGraphChange(graphs);
     return graphs;
@@ -250,14 +301,20 @@ export function createRepoManager({ initialPaths = [], onFileActivity, onGraphCh
 
   function addRepo(targetPath) {
     const abs = path.resolve(String(targetPath || '').trim());
-    if (!fs.existsSync(abs)) {
-      throw new Error(`Thư mục không tồn tại: ${abs}`);
-    }
+    if (!fs.existsSync(abs)) throw new Error(`Thư mục không tồn tại: ${abs}`);
     if (!repoPaths.includes(abs)) {
       repoPaths.push(abs);
       watchRepo(abs, path.basename(abs));
     }
     return rebuildAll();
+  }
+
+  function findNodeById(nodeId) {
+    for (const g of graphs) {
+      const n = g.nodes.find(x => x.id === nodeId);
+      if (n) return n;
+    }
+    return null;
   }
 
   for (const p of initialPaths) {
@@ -266,6 +323,7 @@ export function createRepoManager({ initialPaths = [], onFileActivity, onGraphCh
 
   return {
     addRepo,
+    findNodeById,
     getGraphs: () => graphs,
     stop() {
       for (const w of watchers.values()) {

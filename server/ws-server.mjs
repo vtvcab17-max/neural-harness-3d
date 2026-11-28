@@ -250,13 +250,15 @@ export function createHarnessServer({ publicDir, historyLimit = 40, getState, ge
         body += chunk;
         if (body.length > 12_000_000) req.destroy();
       });
-      req.on('end', async () => {
+      req.on('end', () => {
         try {
           const parsed = body ? JSON.parse(body) : {};
           if (!onCouncilStart) throw new Error('Hội nghị Bàn tròn chưa được cấu hình');
-          const result = await onCouncilStart(parsed);
-          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-          res.end(JSON.stringify({ ok: true, ...result }));
+          res.writeHead(202, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: true, async: true }));
+          Promise.resolve(onCouncilStart(parsed))
+            .then(result => broadcastFrame({ type: 'council_done', result }))
+            .catch(err => broadcastFrame({ type: 'council_error', error: err.message }));
         } catch (err) {
           res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
           res.end(JSON.stringify({ ok: false, error: err.message }));
@@ -271,13 +273,15 @@ export function createHarnessServer({ publicDir, historyLimit = 40, getState, ge
         body += chunk;
         if (body.length > 12_000_000) req.destroy();
       });
-      req.on('end', async () => {
+      req.on('end', () => {
         try {
           const parsed = body ? JSON.parse(body) : {};
           if (!onCouncilExecute) throw new Error('Chưa cấu hình thực thi Bàn tròn');
-          const result = await onCouncilExecute(parsed);
-          res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-          res.end(JSON.stringify({ ok: true, ...result }));
+          res.writeHead(202, { 'Content-Type': 'application/json; charset=utf-8' });
+          res.end(JSON.stringify({ ok: true, async: true }));
+          Promise.resolve(onCouncilExecute(parsed))
+            .then(result => broadcastFrame({ type: 'council_exec_done', result }))
+            .catch(err => broadcastFrame({ type: 'council_error', error: err.message }));
         } catch (err) {
           res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
           res.end(JSON.stringify({ ok: false, error: err.message }));

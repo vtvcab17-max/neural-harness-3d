@@ -20,26 +20,38 @@ export async function ensureOllamaReady({ preferredModel = '' } = {}) {
   let startedDaemon = false;
 
   if (!tags) {
+    const winOllama = process.env.LOCALAPPDATA
+      ? path.join(process.env.LOCALAPPDATA, 'Programs', 'Ollama', 'ollama.exe')
+      : '';
+    const ollamaBin = (winOllama && fs.existsSync(winOllama)) ? winOllama : 'ollama';
+
+    let spawnError = null;
     try {
-      const child = spawn('ollama', ['serve'], {
+      const child = spawn(ollamaBin, ['serve'], {
         detached: true,
         stdio: 'ignore',
         windowsHide: true
       });
+      child.on('error', err => { spawnError = err; });
       child.unref();
       startedDaemon = true;
 
-      // Wait up to 5 seconds for Ollama to come online
-      for (let i = 0; i < 10; i++) {
+      // Wait up to 4 seconds for Ollama to come online (stop early if spawn errored)
+      for (let i = 0; i < 8; i++) {
         await new Promise(r => setTimeout(r, 500));
+        if (spawnError) break;
         tags = await isOllamaUp();
         if (tags) break;
       }
     } catch (err) {
+      spawnError = err;
+    }
+
+    if (spawnError) {
       return {
         ok: false,
         startedDaemon: false,
-        error: 'Chưa tìm thấy lệnh `ollama` trên máy. Hãy cài Ollama (winget install Ollama.Ollama) rồi chạy: ollama pull qwen2.5-coder:7b'
+        error: 'Chưa tìm thấy Ollama trên máy (hoặc chưa vào PATH). Cài 1 lần bằng: winget install Ollama.Ollama'
       };
     }
   }

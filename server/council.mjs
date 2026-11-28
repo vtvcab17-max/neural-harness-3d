@@ -5,7 +5,6 @@ import { chatWithLocalAI } from './local-ai.mjs';
 
 /**
  * Safely run a local AI CLI (claude, codex, gemini) without API keys.
- * Returns stdout text or null if the CLI is not installed / times out.
  */
 function runLocalCli(bin, args, timeoutMs = 45_000) {
   return new Promise(resolve => {
@@ -44,11 +43,12 @@ function runLocalCli(bin, args, timeoutMs = 45_000) {
   });
 }
 
-const MEMBERS = [
+// 3 Senior Thinkers (Hội đồng suy luận)
+const THINKERS = [
   {
     id: 'claude',
     name: 'Claude',
-    role: 'Kiến trúc sâu & Code sạch',
+    role: 'Tư duy kiến trúc, kịch bản & cốt lõi',
     cli: 'claude',
     cliArgs: prompt => ['-p', prompt],
     node: 'cl_think'
@@ -56,7 +56,7 @@ const MEMBERS = [
   {
     id: 'chatgpt',
     name: 'ChatGPT',
-    role: 'Phản biện, Edge-cases & Kiểm thử',
+    role: 'Phản biện, sáng tạo & kiểm định chất lượng',
     cli: 'codex',
     cliArgs: prompt => ['exec', prompt],
     node: 'gp_reason'
@@ -64,22 +64,32 @@ const MEMBERS = [
   {
     id: 'antigravity',
     name: 'Gemini / Antigravity',
-    role: 'Tổng điều phối, Repo & Tối ưu quy trình',
+    role: 'Tổng chỉ huy, tối ưu quy trình & chốt phương án',
     cli: 'gemini',
     cliArgs: prompt => ['-p', prompt],
     node: 'ag_think'
-  },
-  {
-    id: 'local',
-    name: 'Local AI (Ollama / Qwen)',
-    role: 'Thực thi cục bộ, Bảo mật & Tốc độ',
-    cli: null,
-    node: 'lc_infer'
   }
 ];
 
-async function askMember(member, prompt, { localModels, contextSummary }) {
-  // 1. Try native CLI for Claude / Codex / Gemini (0 API key — uses logged-in CLI)
+// Junior Worker: Local AI (chỉ nhận lệnh thực thi hỗ trợ Audio Studio 3.0 & Media, KHÔNG tham gia vòng nghĩ)
+const LOCAL_WORKER = {
+  id: 'local',
+  name: 'Local AI (Audio Studio Staff)',
+  role: 'Nhân viên hỗ trợ Audio Studio 3.0 & hậu kỳ cục bộ',
+  node: 'lc_infer'
+};
+
+function formatAttachmentsContext(attachments = []) {
+  if (!Array.isArray(attachments) || !attachments.length) return '';
+  return 'Tệp đính kèm từ người dùng:\n' + attachments.map(a => {
+    const meta = `- ${a.name} (${a.mime || 'file'}, ${Math.round((a.size || 0) / 1024)} KB)`;
+    if (a.textSnippet) return `${meta}\nNội dung trích xuất:\n${String(a.textSnippet).slice(0, 1500)}`;
+    return meta;
+  }).join('\n');
+}
+
+async function askThinker(member, prompt) {
+  // Only invoke native CLI for the 3 thinkers (never offload thinking to Local AI)
   if (member.cli) {
     const cliReply = await runLocalCli(member.cli, member.cliArgs(prompt), 35_000);
     if (cliReply) {
@@ -87,41 +97,24 @@ async function askMember(member, prompt, { localModels, contextSummary }) {
     }
   }
 
-  // 2. Use real Local AI (Ollama / LM Studio) adopting this council member's perspective
-  const rolePrompt = `Bạn đóng vai thành viên [${member.name} — chuyên môn: ${member.role}] trong Hội nghị Bàn tròn 4 AI.\n${prompt}`;
-  const localRes = await chatWithLocalAI({
-    message: rolePrompt,
-    localModels,
-    contextSummary
-  });
-
-  if (localRes.engine !== 'offline-assistant') {
-    return { engine: `${localRes.engine}:${localRes.model}`, text: localRes.reply.slice(0, 1200) };
-  }
-
-  // 3. Structured offline fallback when neither CLI nor Ollama is active yet
+  // Fast structured strategic fallback if that CLI is not installed yet
   const fallbacks = {
-    claude: `[${member.role}] Đề xuất tách nhỏ thành module độc lập có hợp đồng dữ liệu rõ ràng, ưu tiên tính bảo trì và luồng dữ liệu một chiều.`,
-    chatgpt: `[${member.role}] Cần kiểm tra các trường hợp biên (mất kết nối, timeout, dữ liệu rỗng) và viết bộ test tự động trước khi hợp nhất.`,
-    antigravity: `[${member.role}] Đóng gói theo chuẩn Spec-Kit (/specify → /plan → /tasks), nối sự kiện trực tiếp lên hệ hành tinh Repo 3D để theo dõi tiến độ.`,
-    local: `[${member.role}] Tận dụng xử lý cục bộ (0 API), cache ngữ cảnh nóng trong RAM để giảm độ trễ và bảo vệ mã nguồn nội bộ.`
+    claude: `[${member.role}] Đề xuất chia nhỏ mục tiêu thành cấu trúc rõ ràng (mở đầu → cao trào → kết), chuẩn hóa thông số kỹ thuật trước khi giao nhân viên Local xử lý Audio Studio.`,
+    chatgpt: `[${member.role}] Rà soát điểm nghẽn về nhịp độ, độ khớp âm thanh/hình ảnh và các trường hợp lỗi định dạng để đảm bảo chất lượng đầu ra cao nhất.`,
+    antigravity: `[${member.role}] Hợp nhất đề xuất theo quy trình Spec-Kit, giữ Local AI chuyên trách khâu Audio Studio 3.0 (SFX, nhạc nền, cue sheet) sau khi người dùng bấm Duyệt.`
   };
-  return { engine: 'offline-role', text: fallbacks[member.id] };
+  return { engine: `${member.cli}-standby`, text: fallbacks[member.id] };
 }
 
 /**
- * Run a full 5-Phase Roundtable Council (Hội nghị Bàn tròn tự tối ưu quy trình):
- * Phase 1: Research & Independent Proposals
- * Phase 2: Cross-Critique & Debate
- * Phase 3: Consensus & Spec-Kit Plan
- * Phase 4: Task Assignment (Giao & Nhận nhiệm vụ)
- * Phase 5: Continuous Process Improvement (Cải tiến quy trình vòng sau)
+ * Run Roundtable Council:
+ * - Only Claude, ChatGPT, and Gemini/Antigravity participate in Thinking & Debate.
+ * - Local AI (Ollama/Qwen) stays on standby as Audio Studio 3.0 support staff until approved.
  */
 export async function runRoundtableCouncil({
   topic,
   attachments = [],
   projectRoot,
-  localModels = [],
   contextSummary = '',
   onStep
 }) {
@@ -132,87 +125,78 @@ export async function runRoundtableCouncil({
   const fullContext = [contextSummary, attachContext].filter(Boolean).join('\n\n');
 
   const emit = (source, eventType, fromNode, toNode, tag, summary, status = 'RUNNING') => {
-    if (onStep) {
-      onStep({ source, eventType, fromNode, toNode, tag, summary, status, channel: 'council' });
-    }
+    if (onStep) onStep({ source, eventType, fromNode, toNode, tag, summary, status, channel: 'council' });
   };
 
-  // --- PHASE 1: Nghiên cứu & Đề xuất độc lập ---
-  emit('speckit', 'spec', 'sk_const', 'hr_bus', 'COUNCIL:PHASE1', `Vòng 1 — Mở Hội nghị Bàn tròn: "${cleanTopic.slice(0, 80)}"`);
+  // --- PHASE 1: 3 AI cấp cao nghiên cứu & đề xuất (Local AI KHÔNG nghĩ) ---
+  emit('speckit', 'spec', 'sk_const', 'hr_bus', 'COUNCIL:PHASE1', `Vòng 1 — 3 AI (Claude, ChatGPT, Antigravity) nghiên cứu: "${cleanTopic.slice(0, 70)}"`);
 
-  const proposals = await Promise.all(MEMBERS.map(async m => {
-    emit(m.id, 'think', 'hr_bus', m.node, `${m.id.toUpperCase()}:RESEARCH`, `${m.name} đang nghiên cứu & đề xuất phương án...`);
-    const res = await askMember(
+  const proposals = await Promise.all(THINKERS.map(async m => {
+    emit(m.id, 'think', 'hr_bus', m.node, `${m.id.toUpperCase()}:RESEARCH`, `${m.name} đang suy luận & đề xuất phương án...`);
+    const res = await askThinker(
       m,
-      `Chủ đề: "${cleanTopic}". Hãy nghiên cứu và đưa ra 1 phương án giải quyết tốt nhất theo thế mạnh của bạn (tối đa 3 gạch đầu dòng ngắn bằng tiếng Việt).`,
-      { localModels, contextSummary: fullContext }
+      `Chủ đề: "${cleanTopic}".\n${fullContext}\nHãy nghiên cứu và đưa ra phương án tốt nhất theo vai trò [${m.role}] (tối đa 3 gạch đầu dòng tiếng Việt).`
     );
     emit(m.id, 'response', m.node, 'hr_bus', `${m.id.toUpperCase()}:PROPOSAL`, `${m.name} (${res.engine}) đã nộp phương án`, 'DONE');
     return { member: m.id, name: m.name, role: m.role, engine: res.engine, text: res.text };
   }));
 
-  // --- PHASE 2: Phản biện & Nghị luận chéo ---
-  emit('harness', 'sync', 'cl_think', 'gp_reason', 'COUNCIL:PHASE2', 'Vòng 2 — Các AI phản biện chéo & tối ưu quy trình');
+  // --- PHASE 2: Phản biện chéo giữa 3 AI & chốt phương án ---
+  emit('harness', 'sync', 'cl_think', 'gp_reason', 'COUNCIL:PHASE2', 'Vòng 2 — Phản biện chéo & chốt phương án tối ưu');
 
   const digest = proposals.map(p => `- ${p.name}: ${p.text.slice(0, 260)}`).join('\n');
   const critiques = await Promise.all([
     (async () => {
-      emit('chatgpt', 'think', 'cl_think', 'gp_reason', 'CHATGPT:DEBATE', 'ChatGPT phản biện rủi ro & điểm nghẽn từ các đề xuất');
-      const r = await askMember(
-        MEMBERS[1],
-        `Dựa trên 4 đề xuất sau cho "${cleanTopic}":\n${digest}\nHãy chỉ ra 2 lỗ hổng/rủi ro lớn nhất và cách tối ưu quy trình tốt hơn (ngắn gọn tiếng Việt).`,
-        { localModels, contextSummary: fullContext }
+      emit('chatgpt', 'think', 'cl_think', 'gp_reason', 'CHATGPT:DEBATE', 'ChatGPT phản biện rủi ro & tối ưu chất lượng');
+      const r = await askThinker(
+        THINKERS[1],
+        `Dựa trên 3 đề xuất cho "${cleanTopic}":\n${digest}\nChỉ ra 2 rủi ro lớn nhất và cách tối ưu quy trình (ngắn gọn tiếng Việt).`
       );
       return { member: 'chatgpt', name: 'ChatGPT (Phản biện)', engine: r.engine, text: r.text };
     })(),
     (async () => {
-      emit('antigravity', 'think', 'gp_reason', 'ag_think', 'ANTIGRAVITY:SYNTH', 'Gemini/Antigravity tổng hợp & tối ưu hóa quy trình chung');
-      const r = await askMember(
-        MEMBERS[2],
-        `Dựa trên 4 đề xuất cho "${cleanTopic}":\n${digest}\nHãy chốt 1 phương án hợp nhất tối ưu nhất + đề xuất 1 cải tiến quy trình cho vòng sau (ngắn gọn tiếng Việt).`,
-        { localModels, contextSummary: fullContext }
+      emit('antigravity', 'think', 'gp_reason', 'ag_think', 'ANTIGRAVITY:SYNTH', 'Gemini/Antigravity chốt phương án & phân việc cho nhân viên Local Audio Studio');
+      const r = await askThinker(
+        THINKERS[2],
+        `Dựa trên 3 đề xuất cho "${cleanTopic}":\n${digest}\nChốt 1 phương án tối ưu nhất + đề xuất đầu việc giao cho nhân viên Local AI hỗ trợ Audio Studio 3.0 (ngắn gọn tiếng Việt).`
       );
-      return { member: 'antigravity', name: 'Gemini / Antigravity (Chốt & Tối ưu)', engine: r.engine, text: r.text };
+      return { member: 'antigravity', name: 'Gemini / Antigravity (Chốt & Giao việc)', engine: r.engine, text: r.text };
     })()
   ]);
 
-  // --- PHASE 3 & 4: Chốt phương án + Giao & Nhận nhiệm vụ ---
+  // --- PHASE 3: Phân công nhiệm vụ (Local AI nhận việc hỗ trợ Audio Studio 3.0) ---
   const consensus = critiques[1].text;
   const assignments = [
-    { owner: 'Claude',      source: 'claude',      task: `Thiết kế & viết mã cốt lõi cho: ${cleanTopic}`, status: 'PENDING_APPROVAL' },
-    { owner: 'ChatGPT',     source: 'chatgpt',     task: `Viết test edge-case & phản biện bảo mật cho: ${cleanTopic}`, status: 'PENDING_APPROVAL' },
-    { owner: 'Antigravity', source: 'antigravity', task: `Tích hợp vào Repo 3D, đồng bộ Spec-Kit & kiểm định tổng thể`, status: 'PENDING_APPROVAL' },
-    { owner: 'Local AI',    source: 'local',       task: `Giám sát cục bộ, đo độ trễ & đề xuất cải tiến vòng lặp tiếp theo`, status: 'PENDING_APPROVAL' }
+    { owner: 'Claude',      source: 'claude',      task: `Xây dựng kịch bản / kiến trúc lõi cho: ${cleanTopic}`, status: 'PENDING_APPROVAL' },
+    { owner: 'ChatGPT',     source: 'chatgpt',     task: `Kiểm định chất lượng, tối ưu nhịp độ & rà soát lỗi`, status: 'PENDING_APPROVAL' },
+    { owner: 'Antigravity', source: 'antigravity', task: `Điều phối tổng thể, quản lý Repo 3D & chốt bản phát hành`, status: 'PENDING_APPROVAL' },
+    { owner: 'Local AI (Audio Studio)', source: 'local', task: `Nhân viên hỗ trợ Audio Studio 3.0: tạo cue sheet âm thanh, prompt nhạc nền/SFX & chuẩn hóa audio cho: ${cleanTopic}`, status: 'PENDING_APPROVAL' }
   ];
 
-  emit('speckit', 'plan', 'ag_think', 'sk_tasks', 'COUNCIL:DECIDED', `Vòng 3 & 4 — Đã chốt phương án, chờ duyệt giao ${assignments.length} nhiệm vụ`, 'DONE');
+  emit('speckit', 'plan', 'ag_think', 'sk_tasks', 'COUNCIL:DECIDED', '3 AI đã chốt phương án — chờ bạn bấm Duyệt để giao việc cho Local AI (Audio Studio)', 'DONE');
 
-  // --- PHASE 5: Lưu biên bản Hội nghị vào Spec-Kit ---
   const timestamp = new Date().toISOString();
-  const minutesMd = [
-    `# Biên bản Hội nghị Bàn tròn 4 AI`,
-    `- **Thời gian:** ${timestamp}`,
-    `- **Chủ đề:** ${cleanTopic}`,
-    attachments.length ? `- **Tệp đính kèm:** ${attachments.map(a => a.name).join(', ')}` : '',
-    '',
-    '## 1. Nghiên cứu & Đề xuất độc lập',
-    ...proposals.map(p => `### ${p.name} (${p.role} · \`${p.engine}\`)\n${p.text}\n`),
-    '## 2. Phản biện & Chốt phương án tối ưu',
-    ...critiques.map(c => `### ${c.name} (\`${c.engine}\`)\n${c.text}\n`),
-    '## 3. Giao & Nhận nhiệm vụ',
-    ...assignments.map(a => `- [ ] **${a.owner}:** ${a.task}`),
-    ''
-  ].filter(Boolean).join('\n');
-
   let savedPath = '';
   try {
     const outDir = path.join(projectRoot, 'specs', 'council');
     fs.mkdirSync(outDir, { recursive: true });
     savedPath = path.join(outDir, 'latest-roundtable.md');
-    fs.writeFileSync(savedPath, minutesMd, 'utf8');
+    const md = [
+      `# Biên bản Hội nghị Bàn tròn (3 AI Tư duy + Local AI hỗ trợ Audio Studio)`,
+      `- **Thời gian:** ${timestamp}`,
+      `- **Chủ đề:** ${cleanTopic}`,
+      attachments.length ? `- **Tệp đính kèm:** ${attachments.map(a => a.name).join(', ')}` : '',
+      '',
+      '## 1. Đề xuất từ 3 AI Tư duy',
+      ...proposals.map(p => `### ${p.name} (\`${p.engine}\`)\n${p.text}\n`),
+      '## 2. Phản biện & Chốt phương án',
+      ...critiques.map(c => `### ${c.name} (\`${c.engine}\`)\n${c.text}\n`),
+      '## 3. Phân công (Local AI hỗ trợ Audio Studio 3.0)',
+      ...assignments.map(a => `- [ ] **${a.owner}:** ${a.task}`),
+      ''
+    ].filter(Boolean).join('\n');
+    fs.writeFileSync(savedPath, md, 'utf8');
   } catch {}
-
-  emit('harness', 'verify', 'hr_bus', 'hr_eval', 'COUNCIL:READY', 'Đã lưu biên bản Spec-Kit — bấm Duyệt để phát lệnh thực thi', 'DONE');
 
   return {
     topic: cleanTopic,
@@ -225,17 +209,10 @@ export async function runRoundtableCouncil({
   };
 }
 
-function formatAttachmentsContext(attachments = []) {
-  if (!Array.isArray(attachments) || !attachments.length) return '';
-  return 'Tệp đính kèm từ người dùng:\n' + attachments.map(a => {
-    const meta = `- ${a.name} (${a.mime || 'file'}, ${Math.round((a.size || 0) / 1024)} KB)`;
-    if (a.textSnippet) return `${meta}\nNội dung trích xuất:\n${String(a.textSnippet).slice(0, 1500)}`;
-    return meta;
-  }).join('\n');
-}
-
 /**
- * Execute approved roundtable assignments across all 4 AI members and save execution report.
+ * Execute approved assignments:
+ * - 3 Senior AIs finalize specs/checks
+ * - Local AI (Ollama/Qwen) executes its assigned Audio Studio 3.0 support task!
  */
 export async function executeApprovedAssignments({
   topic,
@@ -251,17 +228,31 @@ export async function executeApprovedAssignments({
     if (onStep) onStep({ source, eventType, fromNode, toNode, tag, summary, status, channel: 'council-exec' });
   };
 
-  emit('harness', 'sync', 'sk_tasks', 'hr_bus', 'COUNCIL:APPROVED', `Người dùng đã duyệt — phát lệnh thực thi ${assignments.length} nhiệm vụ`);
+  emit('harness', 'sync', 'sk_tasks', 'hr_bus', 'COUNCIL:APPROVED', 'Đã duyệt — giao nhiệm vụ Audio Studio 3.0 cho Local AI & đồng bộ 3 AI');
 
   const results = await Promise.all(assignments.map(async a => {
-    const member = MEMBERS.find(m => m.id === a.source) || MEMBERS[3];
-    emit(member.id, 'tool', 'hr_bus', member.node, `${member.id.toUpperCase()}:EXEC`, `${member.name} đang thực thi: ${a.task.slice(0, 90)}`);
-    const res = await askMember(
-      member,
-      `Nhiệm vụ đã được duyệt cho bạn: "${a.task}" (thuộc mục tiêu: "${topic}"). Hãy trả về kế hoạch hành động cụ thể / đoạn mã / checklist kiểm thử ngắn gọn để hoàn tất ngay.`,
-      { localModels, contextSummary: fullContext }
-    );
-    emit(member.id, 'stop', member.node, 'hr_eval', `${member.id.toUpperCase()}:DONE`, `${member.name} hoàn tất nhiệm vụ (${res.engine})`, 'DONE');
+    if (a.source === 'local') {
+      emit('local', 'tool', 'hr_bus', LOCAL_WORKER.node, 'LOCAL:AUDIO_STUDIO', 'Local AI đang thực thi nhiệm vụ hỗ trợ Audio Studio 3.0...');
+      const localRes = await chatWithLocalAI({
+        message: [
+          `Bạn là nhân viên hỗ trợ Audio Studio 3.0 nhận lệnh từ Hội đồng 3 AI cho mục tiêu: "${topic}".`,
+          `Nhiệm vụ được giao: "${a.task}".`,
+          'Hãy tạo nhanh (ngắn gọn, rõ ràng bằng tiếng Việt):',
+          '1) Gợi ý nhạc nền (mood, BPM, nhạc cụ) cho Audio Studio 3.0',
+          '2) Danh sách 3-4 hiệu ứng âm thanh (SFX) theo mốc thời gian',
+          '3) Thông số mix/voiceover khuyến nghị.'
+        ].join('\n'),
+        localModels,
+        contextSummary: fullContext
+      });
+      emit('local', 'stop', LOCAL_WORKER.node, 'hr_eval', 'LOCAL:AUDIO_DONE', `Local AI hoàn tất gói hỗ trợ Audio Studio (${localRes.model})`, 'DONE');
+      return { owner: a.owner, source: 'local', task: a.task, engine: `${localRes.engine}:${localRes.model}`, output: localRes.reply, status: 'DONE' };
+    }
+
+    const thinker = THINKERS.find(m => m.id === a.source) || THINKERS[0];
+    emit(thinker.id, 'tool', 'hr_bus', thinker.node, `${thinker.id.toUpperCase()}:EXEC`, `${thinker.name} xác nhận & triển khai phần việc...`);
+    const res = await askThinker(thinker, `Nhiệm vụ đã duyệt: "${a.task}" cho "${topic}". Trả về checklist hành động ngắn gọn.`);
+    emit(thinker.id, 'stop', thinker.node, 'hr_eval', `${thinker.id.toUpperCase()}:DONE`, `${thinker.name} hoàn tất (${res.engine})`, 'DONE');
     return { owner: a.owner, source: a.source, task: a.task, engine: res.engine, output: res.text, status: 'DONE' };
   }));
 
@@ -271,7 +262,7 @@ export async function executeApprovedAssignments({
     fs.mkdirSync(outDir, { recursive: true });
     reportPath = path.join(outDir, 'latest-execution.md');
     const md = [
-      `# Báo cáo Thực thi Hội nghị Bàn tròn`,
+      `# Báo cáo Thực thi & Gói hỗ trợ Audio Studio 3.0`,
       `- **Mục tiêu:** ${topic}`,
       `- **Thời gian:** ${new Date().toISOString()}`,
       '',
@@ -280,7 +271,7 @@ export async function executeApprovedAssignments({
     fs.writeFileSync(reportPath, md, 'utf8');
   } catch {}
 
-  emit('harness', 'verify', 'hr_eval', 'sk_const', 'COUNCIL:EXECUTED', 'Toàn bộ 4 Agent đã hoàn tất thực thi & báo cáo kết quả', 'DONE');
+  emit('harness', 'verify', 'hr_eval', 'sk_const', 'COUNCIL:EXECUTED', 'Hoàn tất thực thi & bàn giao gói Audio Studio 3.0', 'DONE');
 
   return {
     topic,
